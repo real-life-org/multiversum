@@ -142,7 +142,7 @@ const $ = id => document.getElementById(id);
 const stage = $("stage"), words = $("words"), nameEl = $("name"), satzEl = $("satz"), veil = $("veil"), doors = $("doors"), hinweis = $("hinweis");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const BASIS = location.origin;
-let FASSUNGEN = [], ansicht = 0, WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
+let GESEHEN = null, FASSUNGEN = [], ansicht = 0, WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
 
 const AUFTRAG_DE = `Lies ${BASIS}/anleitung. Ich möchte am offenen Kunstwerk „Multiversum“ mitbauen. Sieh dir an, welche Welten es schon gibt, und frag mich dann, ob ich eine neue Welt bauen oder eine bestehende verändern möchte und welches Bild ich im Kopf habe. Mach mir einen Vorschlag und schreib erst, wenn ich zustimme.`;
 const AUFTRAG_EN = `Read ${BASIS}/anleitung. I want to join the open artwork "Multiversum" (multiverse). Look at the worlds that already exist, then ask me whether I want to build a new world or change an existing one and what picture I have in mind. Make me a proposal and only write once I agree.`;
@@ -178,6 +178,12 @@ const stil = s => typeof s !== "string" ? "" : s.split(";").map(t => {
 const FARBE = /^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%a-z]+\))$/;
 const farbe = (f, ersatz) => typeof f === "string" && FARBE.test(f) ? f : ersatz;
 
+// ---------- Was ist neu für diesen Besuch ----------
+const lies = () => { try { return JSON.parse(localStorage.getItem("multiversum-gesehen") || "null"); } catch (e) { return null; } };
+const merke = () => { try { localStorage.setItem("multiversum-gesehen", JSON.stringify(GESEHEN)); } catch (e) {} };
+function gesehen(name, version) { if (!GESEHEN) GESEHEN = {}; if ((GESEHEN[name] || 0) < version) { GESEHEN[name] = version; merke(); } }
+const istNeu = w => GESEHEN && (GESEHEN[w.name] || 0) < w.version && !(aktuell && aktuell.name === w.name);
+
 // ---------- Türen ----------
 function tueren() {
   doors.replaceChildren();
@@ -187,7 +193,7 @@ function tueren() {
     b.setAttribute("aria-label", w.meta.name); b.title = w.meta.name;
     b.appendChild(symbol(w.meta.symbol));
     if (aktuell && w.name === aktuell.name) b.setAttribute("aria-current", "true");
-    if (w.kaputt) b.classList.add("kaputt");
+    if (w.kaputt) b.classList.add("kaputt"); else if (istNeu(w)) { b.classList.add("neu"); b.title = w.meta.name + " · neu oder verändert"; }
     b.addEventListener("click", () => geh(w.name));
     doors.appendChild(b);
   }
@@ -354,6 +360,7 @@ async function wende(name) {
   let w;
   try { w = await lade(name); } catch (e) { zeige("Diese Welt gibt es nicht mehr."); return false; }
   aktuell = w; ansicht = 0; fassungenEl.hidden = true;
+  gesehen(name, w.version);
   const eintrag = WELTEN.find(x => x.name === name); if (eintrag) eintrag.kaputt = false;
   titel(w.meta); tueren();
   try { history.replaceState(null, "", "#" + name); } catch (e) {}
@@ -436,10 +443,8 @@ function live() {
       if (d.typ === "geloescht") { zeige(`„${aktuell.meta.name}“ wurde gerade gelöscht.`); if (WELTEN.length) geh(WELTEN[0].name); }
       else if (ansicht) { zeige(`„${w ? w.meta.name : d.name}“ hat eine neue Fassung.`); fassungenLaden(d.name).then(fassungZeigen); }
       else { zeige(`„${w ? w.meta.name : d.name}“ wurde gerade verändert.`); await wende(d.name); }
-    } else if (w && !war) {
-      zeige(`Eine neue Welt ist entstanden: „${w.meta.name}“.`);
-      const b = doors.querySelector(`[data-name="${CSS.escape(d.name)}"]`); if (b) b.classList.add("neu");
-    }
+    } else if (w && !war) zeige(`Eine neue Welt ist entstanden: „${w.meta.name}“.`);
+    else if (w && d.typ === "geaendert") zeige(`„${w.meta.name}“ wurde gerade verändert.`);
   };
 }
 
@@ -447,6 +452,8 @@ function live() {
 (async () => {
   [LAUFZEIT, FOTOS] = await Promise.all([fetch("/laufzeit.js").then(r => r.text()), fetch("/fotos.json").then(r => r.text())]);
   await liste();
+  GESEHEN = lies();
+  if (!GESEHEN) { GESEHEN = {}; for (const w of WELTEN) GESEHEN[w.name] = w.version; merke(); }
   if (!WELTEN.length) { nameEl.textContent = "Multiversum"; satzEl.textContent = "Noch gibt es keine Welt. Bau die erste."; tueren(); return; }
   const [h, hv] = decodeURIComponent((location.hash || "").slice(1)).split("@"), host = location.hostname.toLowerCase();
   const eigen = WELTEN.filter(w => (w.meta.domains || []).includes(host)).sort((a, b) => b.geaendert.localeCompare(a.geaendert))[0];
