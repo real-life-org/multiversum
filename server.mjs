@@ -146,7 +146,7 @@ function pruefe(b) {
 // ---------- Eigene Domains ----------
 async function domainKarte() {
   const karte = new Map();
-  for (const w of (await alleWelten()).sort((a, b) => a.geaendert.localeCompare(b.geaendert)))
+  for (const w of [...await alleWelten()].sort((a, b) => a.geaendert.localeCompare(b.geaendert)))   // Kopie: die gemeinsame Liste nicht umsortieren
     for (const d of w.meta.domains || []) karte.set(d, w.name);
   return karte;
 }
