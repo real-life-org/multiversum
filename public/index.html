@@ -66,6 +66,26 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
 }
 .hinweis.an { opacity: 1; }
 
+.fassung {
+  position: absolute; z-index: 4; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 3px);
+  padding: 2px 4px; border: 0; background: none; color: var(--fg2); font: 11px/1.4 system-ui, sans-serif; letter-spacing: .02em;
+  opacity: .45; cursor: pointer; transition: opacity .2s;
+}
+.fassung:hover, .fassung:focus-visible, .fassung.alt { opacity: .9; }
+.fassung[hidden] { display: none; }
+.fassung u { text-decoration: none; border-bottom: 1px dotted currentColor; }
+.fassungen {
+  position: absolute; z-index: 5; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  width: min(300px, calc(100vw - 24px)); max-height: 46vh; overflow: auto; padding: 6px; border-radius: 12px;
+  background: var(--uibg); color: var(--fg); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: 12px/1.35 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}
+.fassungen[hidden] { display: none; }
+.fassungen button { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fassungen button:hover, .fassungen button[aria-current="true"] { background: rgba(127,127,127,.18); }
+.fassungen b { font-weight: 600; }
+.fassungen small { display: block; opacity: .7; }
+.fassungen .wieder { margin-top: 4px; opacity: .8; text-decoration: underline; text-underline-offset: 2px; }
 .mitbauen { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(8,10,14,.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .mitbauen[hidden] { display: none; }
 .karte { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; border-radius: 18px; background: #fbfaf7; color: #1c1d22; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
@@ -89,6 +109,8 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
   <header class="words" id="words"><h1 id="name"></h1><p id="satz"></p></header>
   <nav class="doors" id="doors" aria-label="Türen in die Welten"></nav>
   <div class="hinweis" id="hinweis" role="status"></div>
+  <button type="button" class="fassung" id="fassung" hidden></button>
+  <div class="fassungen" id="fassungen" hidden role="dialog" aria-label="Fassungen dieser Welt"></div>
 </main>
 <div class="mitbauen" id="mitbauen" hidden role="dialog" aria-modal="true" aria-labelledby="mb-titel">
   <div class="karte">
@@ -108,7 +130,7 @@ const $ = id => document.getElementById(id);
 const stage = $("stage"), words = $("words"), nameEl = $("name"), satzEl = $("satz"), veil = $("veil"), doors = $("doors"), hinweis = $("hinweis");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const BASIS = location.origin;
-let WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
+let FASSUNGEN = [], ansicht = 0, WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
 
 const AUFTRAG_DE = `Lies ${BASIS}/anleitung. Ich möchte am offenen Kunstwerk „Multiversum“ mitbauen. Sieh dir an, welche Welten es schon gibt, und frag mich dann, ob ich eine neue Welt bauen oder eine bestehende verändern möchte und welches Bild ich im Kopf habe. Mach mir einen Vorschlag und schreib erst, wenn ich zustimme.`;
 const AUFTRAG_EN = `Read ${BASIS}/anleitung. I want to join the open artwork "Multiversum" (multiverse). Look at the worlds that already exist, then ask me whether I want to build a new world or change an existing one and what picture I have in mind. Make me a proposal and only write once I agree.`;
@@ -239,6 +261,69 @@ addEventListener("message", e => {
   }
 });
 
+// ---------- Fassungen ----------
+const fassungEl = $("fassung"), fassungenEl = $("fassungen");
+function wann(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 90) return "gerade eben"; if (s < 3600) return `vor ${Math.round(s / 60)} Minuten`;
+  if (s < 86400) return `vor ${Math.round(s / 3600)} Stunden`;
+  return new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+}
+function fassungZeigen() {
+  const n = FASSUNGEN.length ? FASSUNGEN[0].version : 0;
+  fassungEl.hidden = n < 2 && !ansicht;
+  fassungEl.classList.toggle("alt", !!ansicht);
+  fassungEl.replaceChildren();
+  if (ansicht) {
+    fassungEl.append(`Fassung ${ansicht} von ${n} · `);
+    const u = document.createElement("u"); u.textContent = "zur aktuellen"; fassungEl.append(u);
+  } else fassungEl.textContent = `Fassung ${n}`;
+}
+async function fassungenLaden(name) {
+  FASSUNGEN = [];
+  try { const r = await fetch(`/welten/${encodeURIComponent(name)}/versionen`, { cache: "no-store" }); if (r.ok) FASSUNGEN = (await r.json()).versionen; } catch (e) {}
+  fassungZeigen();
+}
+function listeZeigen() {
+  fassungenEl.replaceChildren();
+  for (const f of FASSUNGEN) {
+    const b = document.createElement("button"); b.type = "button";
+    const istAktuell = f.version === FASSUNGEN[0].version;
+    if ((ansicht || FASSUNGEN[0].version) === f.version) b.setAttribute("aria-current", "true");
+    const kopf = document.createElement("b"); kopf.textContent = `Fassung ${f.version}${istAktuell ? " · aktuell" : ""}`;
+    const zeile = document.createElement("small"); zeile.textContent = [wann(f.zeit), f.von].filter(Boolean).join(" · ");
+    b.append(kopf, zeile);
+    if (f.notiz) { const n = document.createElement("small"); n.textContent = f.notiz; b.append(n); }
+    b.addEventListener("click", () => { fassungenEl.hidden = true; istAktuell ? zurAktuellen() : fassungAnsehen(f.version); });
+    fassungenEl.append(b);
+  }
+  if (ansicht) {
+    const w = document.createElement("button"); w.type = "button"; w.className = "wieder";
+    w.textContent = `Fassung ${ansicht} wiederherstellen`;
+    w.addEventListener("click", async () => {
+      fassungenEl.hidden = true;
+      const r = await fetch(`/welten/${encodeURIComponent(aktuell.name)}/zurueck/${ansicht}`, { method: "POST" });
+      zeige(r.ok ? `Fassung ${ansicht} ist wieder die aktuelle.` : "Das hat nicht geklappt.");
+      if (r.ok) { ansicht = 0; await wende(aktuell.name); }
+    });
+    fassungenEl.append(w);
+  }
+}
+async function fassungAnsehen(v) {
+  if (!aktuell) return;
+  const r = await fetch(`/welten/${encodeURIComponent(aktuell.name)}/versionen/${v}`, { cache: "no-store" });
+  if (!r.ok) { zeige("Diese Fassung gibt es nicht."); return; }
+  const w = await r.json();
+  ansicht = v; titel(w.meta); zeigeWelt(w); fassungZeigen();
+  try { history.replaceState(null, "", `#${aktuell.name}@${v}`); } catch (e) {}
+}
+function zurAktuellen() { if (aktuell) { ansicht = 0; wende(aktuell.name); } }
+fassungEl.addEventListener("click", e => {
+  if (ansicht && e.target.tagName === "U") { zurAktuellen(); return; }
+  if (fassungenEl.hidden) { listeZeigen(); fassungenEl.hidden = false; } else fassungenEl.hidden = true;
+});
+document.addEventListener("click", e => { if (!fassungenEl.hidden && !fassungenEl.contains(e.target) && e.target !== fassungEl && !fassungEl.contains(e.target)) fassungenEl.hidden = true; });
+
 async function lade(name) {
   const r = await fetch("/welten/" + encodeURIComponent(name), { cache: "no-store" });
   if (!r.ok) throw new Error("nicht gefunden");
@@ -247,11 +332,12 @@ async function lade(name) {
 async function wende(name) {
   let w;
   try { w = await lade(name); } catch (e) { zeige("Diese Welt gibt es nicht mehr."); return false; }
-  aktuell = w;
+  aktuell = w; ansicht = 0; fassungenEl.hidden = true;
   const eintrag = WELTEN.find(x => x.name === name); if (eintrag) eintrag.kaputt = false;
   titel(w.meta); tueren();
   try { history.replaceState(null, "", "#" + name); } catch (e) {}
   zeigeWelt(w);
+  fassungenLaden(name);
   return true;
 }
 async function geh(name) {
@@ -299,6 +385,7 @@ function live() {
     const w = WELTEN.find(x => x.name === d.name);
     if (aktuell && d.name === aktuell.name) {
       if (d.typ === "geloescht") { zeige(`„${aktuell.meta.name}“ wurde gerade gelöscht.`); if (WELTEN.length) geh(WELTEN[0].name); }
+      else if (ansicht) { zeige(`„${w ? w.meta.name : d.name}“ hat eine neue Fassung.`); fassungenLaden(d.name).then(fassungZeigen); }
       else { zeige(`„${w ? w.meta.name : d.name}“ wurde gerade verändert.`); await wende(d.name); }
     } else if (w && !war) {
       zeige(`Eine neue Welt ist entstanden: „${w.meta.name}“.`);
@@ -312,10 +399,11 @@ function live() {
   [LAUFZEIT, FOTOS] = await Promise.all([fetch("/laufzeit.js").then(r => r.text()), fetch("/fotos.json").then(r => r.text())]);
   await liste();
   if (!WELTEN.length) { nameEl.textContent = "Multiversum"; satzEl.textContent = "Noch gibt es keine Welt. Bau die erste."; tueren(); return; }
-  const h = decodeURIComponent((location.hash || "").slice(1)), host = location.hostname.toLowerCase();
+  const [h, hv] = decodeURIComponent((location.hash || "").slice(1)).split("@"), host = location.hostname.toLowerCase();
   const eigen = WELTEN.filter(w => (w.meta.domains || []).includes(host)).sort((a, b) => b.geaendert.localeCompare(a.geaendert))[0];
   const zufall = () => WELTEN[Math.floor(Math.random() * WELTEN.length)].name;
   if (!(h && /^[a-z0-9][a-z0-9-]{1,31}$/.test(h) && await wende(h))) await wende(eigen ? eigen.name : zufall());
+  else if (hv && /^\d+$/.test(hv)) await fassungAnsehen(Number(hv));
   live();
 })();
 })();
