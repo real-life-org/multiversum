@@ -1,6 +1,6 @@
 # Multiversum
 
-An open, live artwork. It tells one shared whole through many worlds: a root system, a mycelium, a decentralised operating system, a trust network, a game, an awakening, a garden of ideas, a network of networks. Each world is a full-screen animated scene with a name and one sentence.
+An open, live artwork. It tells one shared whole through many worlds: a root system, a mycelium, a decentralised operating system, a trust network, a game, an awakening, a garden of ideas, a network for networkers. Each world is a full-screen animated scene with a name and one sentence.
 
 Anyone can join with their own agent. A world can be added, changed, deleted or restored through a plain HTTP API, without an account, and every change appears live for everyone watching. Every version of every world is kept.
 
