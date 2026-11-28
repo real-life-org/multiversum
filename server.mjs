@@ -49,7 +49,8 @@ async function schreibeAtomar(datei, inhalt) {
 async function fassung(n, v) {
   return JSON.parse(await fs.readFile(path.join(ordner(n), `${String(v).padStart(5, "0")}.json`), "utf8"));
 }
-let belegt = 0, listeCache = null;
+let belegt = 0, listeCache = null, listeStand = 0;
+class Voll extends Error {}
 async function groesse(dir) {
   let n = 0;
   for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
@@ -63,19 +64,24 @@ function nacheinander(fn) { const p = schreibKette.then(fn, fn); schreibKette = 
 
 async function speichere(n, welt, extra = {}) {
   return nacheinander(async () => {
-    await fs.mkdir(ordner(n), { recursive: true });
     const alt = await stand(n);
     const v = (alt?.aktuell || 0) + 1, jetzt = new Date().toISOString();
     const eintrag = { name: n, version: v, zeit: jetzt, ...welt, ...extra };
-    const text = JSON.stringify(eintrag);
+    const text = JSON.stringify(eintrag), groesse = Buffer.byteLength(text);
+    // Grenzen direkt vor dem Speichern prüfen, in der Schreibreihe, für alle Schreibwege
+    if (belegt + groesse > MAX_SPEICHER) throw new Voll("Der Speicher des Kunstwerks ist voll. Bitte Anton Bescheid geben.");
+    if (!alt && (await fs.readdir(WELTEN)).length >= MAX_WELTEN) throw new Voll(`Es gibt schon ${MAX_WELTEN} Welten. Verändere lieber eine bestehende.`);
+    await fs.mkdir(ordner(n), { recursive: true });
     await schreibeAtomar(path.join(ordner(n), `${String(v).padStart(5, "0")}.json`), text);
-    belegt += Buffer.byteLength(text); listeCache = null;
+    belegt += groesse;
     await schreibeAtomar(path.join(ordner(n), "stand.json"), JSON.stringify({ aktuell: v, erstellt: alt?.erstellt || jetzt, geaendert: jetzt, geloescht: !!extra.geloescht }));
+    listeStand++; listeCache = null;
     return eintrag;
   });
 }
 async function alleWelten() {
   if (listeCache) return listeCache;
+  const beginn = listeStand;
   let namen = [];
   try { namen = (await fs.readdir(WELTEN)).filter(n => NAME.test(n)); } catch {}
   const liste = [];
@@ -84,7 +90,7 @@ async function alleWelten() {
     try { const f = await fassung(n, s.aktuell); liste.push({ name: n, version: s.aktuell, erstellt: s.erstellt, geaendert: s.geaendert, meta: f.meta }); } catch {}
   }
   liste.sort((a, b) => (a.meta.position ?? 1e6) - (b.meta.position ?? 1e6) || a.erstellt.localeCompare(b.erstellt));
-  listeCache = liste;
+  if (beginn === listeStand) listeCache = liste;   // nur speichern, wenn sich währenddessen nichts geändert hat
   return liste;
 }
 async function saeen() {
@@ -224,8 +230,6 @@ const server = http.createServer(async (req, res) => {
         if (zuViel(ip)) return antwort(res, 429, { fehler: ["Zu viele Änderungen in kurzer Zeit. Bitte ein paar Minuten warten."] });
         let b; try { b = JSON.parse(await koerper(req)); } catch (e) { return antwort(res, 400, { fehler: ["Kein gültiges JSON: " + e.message] }); }
         const p = pruefe(b); if (p.fehler) return antwort(res, 422, { fehler: p.fehler });
-        if (belegt > MAX_SPEICHER) return antwort(res, 507, { fehler: ["Der Speicher des Kunstwerks ist voll. Bitte Anton Bescheid geben."] });
-        if (!s && (await fs.readdir(WELTEN)).length >= MAX_WELTEN) return antwort(res, 507, { fehler: [`Es gibt schon ${MAX_WELTEN} Welten. Verändere lieber eine bestehende.`] });
         const e = await speichere(n, p.welt);
         melde({ typ: "geaendert", name: n, version: e.version });
         return antwort(res, s ? 200 : 201, { name: n, version: e.version, ansehen: `${basis(req)}/#${n}` });
@@ -265,6 +269,7 @@ const server = http.createServer(async (req, res) => {
     }
     antwort(res, 404, { fehler: ["Nicht gefunden. Anleitung: /anleitung"] });
   } catch (e) {
+    if (e instanceof Voll) { if (!res.headersSent) antwort(res, 507, { fehler: [e.message] }); return; }
     console.error(e);
     if (!res.headersSent) antwort(res, 500, { fehler: ["Interner Fehler."] });
   }

@@ -65,7 +65,7 @@ if (process.argv[2] === "--kind") {
     fs.writeFileSync(path.join(dir, "laufzeit.js"), LAUFZEIT); fs.writeFileSync(path.join(dir, "fotos.json"), FOTOS);
     fs.writeFileSync(path.join(dir, "welt.json"), fs.readFileSync(datei, "utf8"));
     const selbst = fileURLToPath(import.meta.url);
-    const r = spawnSync(process.execPath, [recht, `--allow-fs-read=${dir}`, `--allow-fs-read=${selbst}`, selbst, "--kind", dir, path.basename(datei)], { encoding: "utf8", timeout: 120000 });
+    const r = spawnSync(process.execPath, [recht, `--allow-fs-read=${dir}`, `--allow-fs-read=${selbst}`, selbst, "--kind", dir, path.basename(datei)], { encoding: "utf8", timeout: 120000, env: {} });   // leere Umgebung: keine Zugangsdaten aus Variablen
     const aus = (r.stdout || "").trim() || `${path.basename(datei)}: FEHLER ${(r.stderr || "kein Ergebnis").trim().split("\n").slice(-1)[0]}`;
     console.log(aus); if (/FEHLER|meldet sich nicht/.test(aus)) fehler = true;
     fs.rmSync(dir, { recursive: true, force: true });
