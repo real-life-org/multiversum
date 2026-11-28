@@ -256,9 +256,9 @@ async function wende(name) {
 }
 async function geh(name) {
   if (wechselt || (aktuell && aktuell.name === name)) return;
-  const ziel = WELTEN.find(x => x.name === name); if (!ziel) return;
+  const ziel = WELTEN.find(x => x.name === name);
   wechselt = true;
-  document.documentElement.style.setProperty("--bg", farbe(ziel.meta.grund, "#111"));
+  if (ziel) document.documentElement.style.setProperty("--bg", farbe(ziel.meta.grund, "#111"));
   if (!reduced) { veil.classList.add("on"); await new Promise(r => setTimeout(r, 380)); }
   await wende(name);
   veil.classList.remove("on"); wechselt = false;
@@ -314,7 +314,8 @@ function live() {
   if (!WELTEN.length) { nameEl.textContent = "Multiversum"; satzEl.textContent = "Noch gibt es keine Welt. Bau die erste."; tueren(); return; }
   const h = decodeURIComponent((location.hash || "").slice(1)), host = location.hostname.toLowerCase();
   const eigen = WELTEN.filter(w => (w.meta.domains || []).includes(host)).sort((a, b) => b.geaendert.localeCompare(a.geaendert))[0];
-  await wende(WELTEN.some(w => w.name === h) ? h : eigen ? eigen.name : WELTEN[Math.floor(Math.random() * WELTEN.length)].name);
+  const zufall = () => WELTEN[Math.floor(Math.random() * WELTEN.length)].name;
+  if (!(h && /^[a-z0-9][a-z0-9-]{1,31}$/.test(h) && await wende(h))) await wende(eigen ? eigen.name : zufall());
   live();
 })();
 })();

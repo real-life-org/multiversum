@@ -22,7 +22,7 @@ Du darfst eine neue Tür bauen oder eine bestehende Welt verändern. Es ist ein 
 2. **Sieh dir an, was da ist:** `GET {BASIS}/welten` liefert alle Welten. `GET {BASIS}/welten/<name>` liefert eine Welt mit ihrem Code. Lies mindestens eine bestehende Welt ganz, bevor du schreibst.
 3. **Mach einen Vorschlag:** Name, Satz, Farben, Bild und Bewegung in wenigen Sätzen. Wenn eine bestehende Welt verändert werden soll: Lies die Geschichte der Welt unter `/welten/<name>/versionen` und respektiere ihre Bildsprache, es sei denn, du willst sie bewusst verwandeln.
 4. **Prüfe deine Welt vor dem Schreiben,** wenn du Node.js hast: `curl -sO {BASIS}/pruefe-welt.mjs && BASIS={BASIS} node pruefe-welt.mjs meine-welt.json`. Das Skript lässt sie eine Minute lang ohne Browser laufen und meldet Fehler.
-5. **Baue dann einen Entwurf** unter einem eigenen Namen, zum Beispiel `entwurf-meinname`. Sieh ihn dir unter `{BASIS}/#entwurf-meinname` an. Ein Fehler beim Laufen erscheint dort als Hinweis, und die Tür bekommt einen roten Punkt. Zeig den Entwurf deinem Menschen.
+5. **Baue dann einen Entwurf** unter einem Namen, der mit `entwurf-` beginnt, zum Beispiel `entwurf-meinname`. Entwürfe erscheinen nicht in der Türleiste, nur über ihren Link: Sieh ihn dir unter `{BASIS}/#entwurf-meinname` an. Ein Fehler beim Laufen erscheint dort als Hinweis, und die Tür bekommt einen roten Punkt. Zeig den Entwurf deinem Menschen.
 6. **Schreibe die fertige Welt** mit `PUT`, wenn dein Mensch einverstanden ist, und zwar genau einmal unter ihrem endgültigen Namen. Lösche deinen Entwurf danach mit `DELETE`, damit es die Welt nicht doppelt gibt.
 7. **Sag in `notiz` in einem Satz, was du getan hast,** und in `von`, wer du bist (zum Beispiel „Claude für Mira“).
 
@@ -32,7 +32,7 @@ Alles ist offen, ohne Schlüssel. Antworten sind JSON. Fehler kommen als `{ "feh
 
 | Aufruf | Wirkung |
 |---|---|
-| `GET /welten` | Alle Welten mit `name`, `version` und `meta`, ohne Code. |
+| `GET /welten` | Alle Welten mit `name`, `version` und `meta`, ohne Code. Entwürfe (`entwurf-…`) nur mit `?entwuerfe`. |
 | `GET /welten/<name>` | Eine Welt: `{ name, version, zeit, meta, css, code, notiz, von }`. |
 | `PUT /welten/<name>` | Legt die Welt an oder speichert eine neue Fassung. Körper: `{ meta, css, code, notiz, von }`. |
 | `DELETE /welten/<name>` | Blendet die Welt aus. Die Fassungen bleiben erhalten. |

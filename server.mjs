@@ -167,7 +167,10 @@ const server = http.createServer(async (req, res) => {
       res.write("retry: 3000\n\n"); hoerer.add(res); req.on("close", () => hoerer.delete(res)); return;
     }
     if (teile[0] === "welten") {
-      if (teile.length === 1 && req.method === "GET") return antwort(res, 200, await alleWelten());
+      if (teile.length === 1 && req.method === "GET") {
+        const alle = await alleWelten();
+        return antwort(res, 200, url.searchParams.has("entwuerfe") ? alle : alle.filter(w => !w.name.startsWith("entwurf-")));
+      }
       const n = teile[1];
       if (!NAME.test(n || "")) return antwort(res, 400, { fehler: ["Name: 2 bis 32 Zeichen, Kleinbuchstaben, Ziffern, Bindestrich; beginnt mit Buchstabe oder Ziffer."] });
       const s = await stand(n);
