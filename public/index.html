@@ -203,7 +203,7 @@ function tueren() {
   const p = document.createElement("button");
   p.type = "button"; p.className = "plus"; p.title = "Mitbauen"; p.setAttribute("aria-label", "Mitbauen");
   p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
-  p.addEventListener("click", () => { einladungWeg(); $("mitbauen").hidden = false; $("kopieren-de").focus(); });
+  p.addEventListener("click", () => { einladungWeg(); try { localStorage.setItem("multiversum-eingeladen-2", "1"); } catch (e) {} $("mitbauen").hidden = false; $("kopieren-de").focus(); });
   doors.appendChild(p);
 }
 function zeige(text, ms = 4200) {
@@ -415,9 +415,15 @@ function einladungWeg() {
   if (!einladung) return; const e = einladung; einladung = null;
   e.classList.add("weg"); setTimeout(() => e.remove(), 320);
 }
+// Gemerkt wird die Einladung erst, wenn sie wirklich zu sehen war: Liegt der Tab im Hintergrund
+// oder ist das Mitbauen-Fenster offen, wartet sie, statt ungesehen als gezeigt zu gelten.
+const EINGELADEN = "multiversum-eingeladen-2";
 function einladungZeigen() {
-  try { if (localStorage.getItem("multiversum-eingeladen")) return; localStorage.setItem("multiversum-eingeladen", "1"); } catch (e) {}
-  if (!$("mitbauen").hidden || einladung) return;
+  try { if (localStorage.getItem(EINGELADEN)) return; } catch (e) {}
+  if (einladung) return;
+  if (document.visibilityState !== "visible") { document.addEventListener("visibilitychange", () => setTimeout(einladungZeigen, 2000), { once: true }); return; }
+  if (!$("mitbauen").hidden) { setTimeout(einladungZeigen, 20000); return; }
+  try { localStorage.setItem(EINGELADEN, "1"); } catch (e) {}
   einladung = document.createElement("div"); einladung.className = "einladung"; einladung.setAttribute("role", "status");
   const t = document.createElement("span"); t.textContent = "Bau deine eigene Welt";
   const x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "Hinweis schließen"); x.textContent = "×";
