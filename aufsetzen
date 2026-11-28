@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Richtet das Multiversum einmalig auf Antons Server ein (anton, 85.215.34.19). Anton führt es aus (Nitrokey).
+# Das Image baut GitHub Actions (ghcr.io/real-life-org/multiversum), Watchtower zieht neue Fassungen von selbst.
+# Die Welten in daten/ bleiben bei jedem Update erhalten.
+# Voraussetzungen: DNS multiversum.real-life.org -> 85.215.34.19; Paket auf ghcr.io öffentlich.
+set -euo pipefail
+cd "$(dirname "$0")"
+ANTON=root@85.215.34.19
+ZIEL=/home/anton/apps/multiversum
+DOMAIN=multiversum.real-life.org
+CADDY=/home/anton/docker-container/caddy
+SOCK=$(mktemp -d); trap 'ssh -S "$SOCK/a" -O exit x 2>/dev/null; rm -rf "$SOCK"' EXIT
+ssh -fN -M -S "$SOCK/a" -o ControlPersist=600 "$ANTON"
+a () { ssh -S "$SOCK/a" x "$@"; }
+
+echo "1. Ordner und Compose-Datei"
+a "install -d -o anton -g users $ZIEL && install -d -o 1000 -g 1000 $ZIEL/daten"
+a "cat > $ZIEL/docker-compose.yml && chown anton:users $ZIEL/docker-compose.yml" < docker-compose.yml
+
+echo "2. Image ziehen und starten"
+a "cd $ZIEL && docker compose pull -q && docker compose up -d" 2>&1 | tail -4 | sed 's/^/   /'
+
+echo "3. Caddy: $DOMAIN"
+if a "grep -q '^$DOMAIN {' $CADDY/Caddyfile"; then echo "   schon eingetragen"; else
+  printf '\n%s {\n    encode gzip\n    reverse_proxy multiversum:8130 {\n        flush_interval -1\n    }\n}\n' "$DOMAIN" | a "cat >> $CADDY/Caddyfile"
+  a "docker exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 \
+     && docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile" \
+    || { echo "Caddyfile ungültig, bitte den $DOMAIN-Block prüfen" >&2; exit 1; }
+  echo "   eingetragen"
+fi
+
+echo "4. Eigene Domains für Welten (Zertifikate auf Abruf)"
+a "bash -s" < werkzeug/caddy-domains.sh
+
+echo "5. Probe"
+a "docker exec multiversum wget -qO- http://localhost:8130/welten | head -c 120"; echo
+echo "Fertig: https://$DOMAIN"

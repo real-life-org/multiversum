@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multiversum</title>
+<meta name="description" content="Ein offenes Kunstwerk: dasselbe Ganze in vielen Welten. Jeder kann mit seinem Agenten live daran mitbauen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="schriften" rel="stylesheet" href="">
+<style>
+:root {
+  --bg: #111; --fg: #f4f4f4; --fg2: #bbb; --ui: #bbb; --uibg: rgba(0,0,0,.5); --active: #fff; --akzent: #3b5bfd;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; transition: background-color .4s; }
+.stage { position: fixed; inset: 0; }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.veil { position: absolute; inset: 0; z-index: 2; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.veil.on { opacity: 1; }
+.words {
+  position: absolute; z-index: 1; pointer-events: none;
+  top: calc(env(safe-area-inset-top, 0px) + clamp(36px, 10vh, 120px));
+  left: max(20px, env(safe-area-inset-left, 0px), 6vw);
+  right: max(20px, env(safe-area-inset-right, 0px));
+  max-width: 700px;
+}
+.words h1 { margin: 0; font-size: clamp(44px, 8.4vw, 112px); line-height: .95; color: var(--fg); text-wrap: balance; font-weight: 400; }
+.words p { margin: .55em 0 0; font-size: clamp(18px, 2.3vw, 28px); line-height: 1.3; color: var(--fg2); text-wrap: balance; }
+.words.mitte { left: 50%; right: auto; width: min(700px, calc(100% - 40px)); transform: translateX(-50%); text-align: center; }
+.caret { display: inline-block; width: .55em; height: 1em; margin-left: .08em; vertical-align: -.12em; background: var(--akzent); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.ein-sinken h1 { animation: sinken 1.8s cubic-bezier(.2,.7,.2,1) both; } .ein-sinken p { animation: sinken 1.8s .6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes sinken { from { opacity: 0; transform: translateY(-16px); filter: blur(6px); } }
+.ein-keimen h1 { animation: keimen 2.2s cubic-bezier(.2,.7,.2,1) both; } .ein-keimen p { animation: keimen 2s .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes keimen { from { opacity: 0; letter-spacing: .35em; filter: blur(4px); } }
+.ein-wachsen h1 { animation: wachsen 1.1s cubic-bezier(.2,.7,.2,1) both; } .ein-wachsen p { animation: wachsen 1.1s .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes wachsen { from { opacity: 0; transform: translateY(18px); } }
+.ein-aufwachen h1 { animation: aufwachen 3.2s ease-out both; } .ein-aufwachen p { animation: aufwachen 3s 1.6s ease-out both; }
+@keyframes aufwachen { from { opacity: 0; filter: blur(14px); letter-spacing: .45em; } }
+.ein-leuchten h1 { animation: leuchten 1.6s ease-out both; } .ein-leuchten p { animation: leuchten 1.6s .6s ease-out both; }
+@keyframes leuchten { from { opacity: 0; } }
+
+.doors {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 5px; border-radius: 999px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
+  background: var(--uibg); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background-color .4s;
+}
+.doors button {
+  flex: none; position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ui); cursor: pointer; transition: background-color .3s, color .3s, transform .2s;
+}
+.doors button:hover { transform: translateY(-2px); }
+.doors button[aria-current="true"] { background: var(--active); color: var(--bg); }
+.doors button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.doors button.kaputt::after { content: ""; position: absolute; right: 7px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; }
+.doors button.neu::after { content: ""; position: absolute; right: 7px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: #3fbf6a; }
+.doors svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.doors .plus { border: 1.5px dashed var(--ui); width: 40px; height: 40px; margin: 2px 0 2px 6px; }
+
+.hinweis {
+  position: absolute; z-index: 4; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px)); padding: 9px 14px; border-radius: 12px; background: rgba(20,20,24,.88); color: #fff;
+  font: 13px/1.4 system-ui, sans-serif; opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.hinweis.an { opacity: 1; }
+
+.mitbauen { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(8,10,14,.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.mitbauen[hidden] { display: none; }
+.karte { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; border-radius: 18px; background: #fbfaf7; color: #1c1d22; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.karte h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.01em; }
+.karte p { margin: 0 0 14px; color: #4a4c55; }
+.karte .auftrag { position: relative; margin: 0 0 12px; padding: 14px 16px; border-radius: 12px; background: #f0eee8; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #1c1d22; white-space: pre-wrap; }
+.karte .zeile { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.karte button { padding: 9px 16px; border: 0; border-radius: 999px; background: #1c1d22; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.karte button.leise { background: transparent; color: #4a4c55; border: 1px solid #d5d2c9; }
+.karte small { display: block; margin-top: 14px; color: #6d6f78; font-size: 13px; }
+.karte a { color: #1c1d22; }
+@media (prefers-reduced-motion: reduce) {
+  .words h1, .words p, .caret { animation: none !important; }
+  .veil, .hinweis { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="veil" id="veil"></div>
+  <header class="words" id="words"><h1 id="name"></h1><p id="satz"></p></header>
+  <nav class="doors" id="doors" aria-label="Türen in die Welten"></nav>
+  <div class="hinweis" id="hinweis" role="status"></div>
+</main>
+<div class="mitbauen" id="mitbauen" hidden role="dialog" aria-modal="true" aria-labelledby="mb-titel">
+  <div class="karte">
+    <h2 id="mb-titel">Bau mit</h2>
+    <p>Dieses Kunstwerk ist offen. Jede und jeder kann mit dem eigenen Agenten eine neue Welt einbauen oder eine bestehende verändern, live und ohne Anmeldung. Gib deinem Agenten diesen Auftrag:</p>
+    <div class="auftrag" id="auftrag-de"></div>
+    <div class="zeile"><button type="button" id="kopieren-de">Auftrag kopieren</button></div>
+    <p style="margin-top:18px">In English:</p>
+    <div class="auftrag" id="auftrag-en"></div>
+    <div class="zeile"><button type="button" id="kopieren-en">Copy prompt</button><button type="button" class="leise" id="schliessen">Schließen</button></div>
+    <small>Jede Fassung jeder Welt bleibt gespeichert und lässt sich zurückholen. Die Anleitung für Agenten: <a id="anleitung-link" href="/anleitung">/anleitung</a></small>
+  </div>
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const stage = $("stage"), words = $("words"), nameEl = $("name"), satzEl = $("satz"), veil = $("veil"), doors = $("doors"), hinweis = $("hinweis");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BASIS = location.origin;
+let WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
+
+const AUFTRAG_DE = `Lies ${BASIS}/anleitung und bau dann live an dem offenen Kunstwerk „Multiversum“ mit: Erfinde eine eigene Welt, die unser gemeinsames Ganzes auf deine Art erzählt, oder verändere eine bestehende Welt. Sieh dir vorher an, was schon da ist.`;
+const AUFTRAG_EN = `Read ${BASIS}/anleitung and then join the open artwork "Multiversum" (multiverse) live: invent your own world that tells our shared whole in your own way, or change an existing world. Look at what is already there first.`;
+$("auftrag-de").textContent = AUFTRAG_DE; $("auftrag-en").textContent = AUFTRAG_EN;
+
+// ---------- Prüfen, was aus fremden Welten in den Rahmen gelangt ----------
+const SVG_EL = new Set(["path", "circle", "rect", "ellipse", "line", "polyline", "polygon", "g"]);
+const SVG_AT = new Set(["d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "x1", "y1", "x2", "y2", "points", "transform", "stroke-width", "stroke-dasharray", "fill", "stroke", "opacity", "stroke-linecap", "stroke-linejoin"]);
+function symbol(markup) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  try {
+    const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${markup || ""}</svg>`, "image/svg+xml");
+    const kopiere = (von, nach) => {
+      for (const k of von.children) {
+        if (!SVG_EL.has(k.localName)) continue;
+        const e = document.createElementNS("http://www.w3.org/2000/svg", k.localName);
+        for (const a of k.attributes) if (SVG_AT.has(a.name) && !/url\(|javascript:/i.test(a.value)) e.setAttribute(a.name, a.value);
+        kopiere(k, e); nach.appendChild(e);
+      }
+    };
+    if (!doc.querySelector("parsererror")) kopiere(doc.documentElement, svg);
+  } catch (e) {}
+  if (!svg.childNodes.length) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", "12"); c.setAttribute("cy", "12"); c.setAttribute("r", "7"); svg.appendChild(c); }
+  return svg;
+}
+const stil = s => typeof s === "string" && !/url\(|@import|expression|<\//i.test(s) ? s : "";
+const FARBE = /^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%a-z]+\))$/;
+const farbe = (f, ersatz) => typeof f === "string" && FARBE.test(f) ? f : ersatz;
+
+// ---------- Türen ----------
+function tueren() {
+  doors.replaceChildren();
+  for (const w of WELTEN) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.name = w.name;
+    b.setAttribute("aria-label", w.meta.name); b.title = w.meta.name;
+    b.appendChild(symbol(w.meta.symbol));
+    if (aktuell && w.name === aktuell.name) b.setAttribute("aria-current", "true");
+    if (w.kaputt) b.classList.add("kaputt");
+    b.addEventListener("click", () => geh(w.name));
+    doors.appendChild(b);
+  }
+  const p = document.createElement("button");
+  p.type = "button"; p.className = "plus"; p.title = "Mitbauen"; p.setAttribute("aria-label", "Mitbauen");
+  p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+  p.addEventListener("click", () => { $("mitbauen").hidden = false; $("kopieren-de").focus(); });
+  doors.appendChild(p);
+}
+function zeige(text, ms = 4200) {
+  hinweis.textContent = text; hinweis.classList.add("an");
+  clearTimeout(hinweisZeit); hinweisZeit = setTimeout(() => hinweis.classList.remove("an"), ms);
+}
+
+// ---------- Titel ----------
+function schriften(liste) {
+  const ok = (liste || []).filter(s => /^[A-Za-z0-9 ]{2,40}(:[A-Za-z0-9,;.@]{1,80})?$/.test(s));
+  $("schriften").href = ok.length ? "https://fonts.googleapis.com/css2?" + ok.map(s => "family=" + s.replace(/ /g, "+")).join("&") + "&display=swap" : "";
+}
+function titel(m) {
+  const r = document.documentElement.style, f = m.farben || {};
+  r.setProperty("--bg", farbe(m.grund, "#111"));
+  r.setProperty("--fg", farbe(f.fg, "#f4f4f4")); r.setProperty("--fg2", farbe(f.fg2, "#bbbbbb"));
+  r.setProperty("--ui", farbe(f.ui, "#bbbbbb")); r.setProperty("--uibg", farbe(f.uibg, "rgba(0,0,0,.5)"));
+  r.setProperty("--active", farbe(f.active, "#ffffff")); r.setProperty("--akzent", farbe(m.akzent, "#3b5bfd"));
+  schriften(m.schriften);
+  words.className = "words" + (m.titelMitte ? " mitte" : "");
+  nameEl.style.cssText = stil(m.titel); satzEl.style.cssText = stil(m.satzStil);
+  words.style.opacity = ""; words.style.visibility = "";
+  nameEl.textContent = m.name || ""; satzEl.textContent = m.satz || "";
+  void words.offsetWidth;
+  const t = ++tippen;
+  if (m.eingang === "getippt" && !reduced) {
+    const voll1 = m.name || "", voll2 = m.satz || "";
+    const caret = document.createElement("span"); caret.className = "caret";
+    nameEl.textContent = ""; satzEl.textContent = "";
+    let i = 0, j = 0;
+    const tick = () => {
+      if (t !== tippen) return;
+      if (i < voll1.length) { nameEl.textContent = voll1.slice(0, ++i); nameEl.appendChild(caret); setTimeout(tick, 55); }
+      else if (j < voll2.length) { satzEl.textContent = voll2.slice(0, ++j); satzEl.appendChild(caret); setTimeout(tick, j === 1 ? 400 : 45); }
+    };
+    setTimeout(tick, 350);
+  } else if (m.eingang && m.eingang !== "keiner") words.classList.add("ein-" + m.eingang);
+}
+function sicher() {
+  const getippt = aktuell && aktuell.meta.eingang === "getippt";
+  let a1, a2;
+  if (getippt) { a1 = [...nameEl.childNodes]; a2 = [...satzEl.childNodes]; nameEl.textContent = aktuell.meta.name || ""; satzEl.textContent = aktuell.meta.satz || ""; }
+  const a = words.getBoundingClientRect();
+  if (getippt) { nameEl.replaceChildren(...a1); satzEl.replaceChildren(...a2); }
+  return { x: a.left, y: a.top, w: a.width, h: a.height };
+}
+const schriftBereit = () => document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+
+// ---------- Welt im abgeschotteten Rahmen ----------
+const ohneEnde = (s, tag) => String(s || "").replace(new RegExp("</" + tag, "gi"), "<\\/" + tag);
+function srcdoc(w) {
+  const fonts = (w.meta.schriften || []).filter(s => /^[A-Za-z0-9 ]{2,40}(:[A-Za-z0-9,;.@]{1,80})?$/.test(s));
+  const link = fonts.length ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts.map(s => "family=" + s.replace(/ /g, "+")).join("&")}&display=swap">` : "";
+  return `<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; media-src data: blob:">
+${link}<base target="_blank"><style>html,body{margin:0;background:${farbe(w.meta.grund, "#111")}}${w.meta.seite ? "html{overflow-x:hidden;overflow-y:auto}" : "html,body{height:100%;overflow:hidden}"}#stage{position:fixed;inset:0}#scene{position:absolute;inset:0;display:block}#desk{position:fixed;inset:0;z-index:2;pointer-events:none}#seite{position:relative;z-index:3}#seite:empty{display:none}
+${ohneEnde(w.css, "style")}</style></head><body><main id="stage"><canvas id="scene" aria-hidden="true"></canvas><div id="desk"></div></main><div id="seite"></div>
+<script>const FOTOS = ${ohneEnde(FOTOS, "script")};<\/script>
+<script>${ohneEnde(LAUFZEIT, "script")}<\/script>
+<script>__bereit((function () {
+${ohneEnde(w.code, "script")}
+})());<\/script></body></html>`;
+}
+function zeigeWelt(w) {
+  const f = document.createElement("iframe");
+  f.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  f.setAttribute("title", w.meta.name || w.name);
+  f.style.background = farbe(w.meta.grund, "#111");
+  f.srcdoc = srcdoc(w);
+  if (rahmen) rahmen.remove();
+  stage.insertBefore(f, stage.firstChild);
+  rahmen = f;
+}
+addEventListener("message", e => {
+  if (!rahmen || e.source !== rahmen.contentWindow || !e.data) return;
+  if (e.data.typ === "scroll") { const y = Number(e.data.y) || 0, k = Math.max(0, 1 - y / (innerHeight * .35)); words.style.opacity = k; words.style.visibility = k <= 0 ? "hidden" : ""; return; }
+  if (e.data.typ === "bereit") { const f = rahmen; schriftBereit().then(() => { if (f === rahmen) f.contentWindow.postMessage({ typ: "start", safe: sicher() }, "*"); }); }
+  if (e.data.typ === "fehler") {
+    const w = WELTEN.find(x => aktuell && x.name === aktuell.name); if (w) w.kaputt = true;
+    tueren(); zeige(`„${aktuell ? aktuell.meta.name : "Diese Welt"}“ hat gerade einen Fehler: ${e.data.text}`, 7000);
+  }
+});
+
+async function lade(name) {
+  const r = await fetch("/welten/" + encodeURIComponent(name), { cache: "no-store" });
+  if (!r.ok) throw new Error("nicht gefunden");
+  return r.json();
+}
+async function wende(name) {
+  let w;
+  try { w = await lade(name); } catch (e) { zeige("Diese Welt gibt es nicht mehr."); return false; }
+  aktuell = w;
+  const eintrag = WELTEN.find(x => x.name === name); if (eintrag) eintrag.kaputt = false;
+  titel(w.meta); tueren();
+  try { history.replaceState(null, "", "#" + name); } catch (e) {}
+  zeigeWelt(w);
+  return true;
+}
+async function geh(name) {
+  if (wechselt || (aktuell && aktuell.name === name)) return;
+  const ziel = WELTEN.find(x => x.name === name); if (!ziel) return;
+  wechselt = true;
+  document.documentElement.style.setProperty("--bg", farbe(ziel.meta.grund, "#111"));
+  if (!reduced) { veil.classList.add("on"); await new Promise(r => setTimeout(r, 380)); }
+  await wende(name);
+  veil.classList.remove("on"); wechselt = false;
+}
+addEventListener("keydown", e => {
+  if (!$("mitbauen").hidden) { if (e.key === "Escape") $("mitbauen").hidden = true; return; }
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" || !WELTEN.length) return;
+  const i = Math.max(0, WELTEN.findIndex(x => aktuell && x.name === aktuell.name)), n = WELTEN.length;
+  geh(WELTEN[(i + (e.key === "ArrowRight" ? 1 : n - 1)) % n].name);
+});
+let rz;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (rahmen) rahmen.contentWindow.postMessage({ typ: "safe", safe: sicher() }, "*"); }, 220); });
+
+// ---------- Mitbauen ----------
+const kopiere = async (text, knopf) => {
+  try { await navigator.clipboard.writeText(text); knopf.textContent = knopf.id.endsWith("en") ? "Copied" : "Kopiert"; }
+  catch (e) { knopf.textContent = knopf.id.endsWith("en") ? "Select and copy the text" : "Text markieren und kopieren"; }
+  setTimeout(() => { knopf.textContent = knopf.id.endsWith("en") ? "Copy prompt" : "Auftrag kopieren"; }, 2200);
+};
+$("kopieren-de").addEventListener("click", e => kopiere(AUFTRAG_DE, e.currentTarget));
+$("kopieren-en").addEventListener("click", e => kopiere(AUFTRAG_EN, e.currentTarget));
+$("schliessen").addEventListener("click", () => { $("mitbauen").hidden = true; });
+$("mitbauen").addEventListener("click", e => { if (e.target.id === "mitbauen") $("mitbauen").hidden = true; });
+
+// ---------- Live ----------
+async function liste() {
+  const r = await fetch("/welten", { cache: "no-store" });
+  const neu = await r.json();
+  const kaputt = new Set(WELTEN.filter(w => w.kaputt).map(w => w.name));
+  WELTEN = neu.map(w => Object.assign(w, { kaputt: kaputt.has(w.name) }));
+}
+function live() {
+  const q = new EventSource("/ereignisse");
+  q.onmessage = async ev => {
+    let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    const war = WELTEN.some(w => w.name === d.name);
+    await liste(); tueren();
+    const w = WELTEN.find(x => x.name === d.name);
+    if (aktuell && d.name === aktuell.name) {
+      if (d.typ === "geloescht") { zeige(`„${aktuell.meta.name}“ wurde gerade gelöscht.`); if (WELTEN.length) geh(WELTEN[0].name); }
+      else { zeige(`„${w ? w.meta.name : d.name}“ wurde gerade verändert.`); await wende(d.name); }
+    } else if (w && !war) {
+      zeige(`Eine neue Welt ist entstanden: „${w.meta.name}“.`);
+      const b = doors.querySelector(`[data-name="${CSS.escape(d.name)}"]`); if (b) b.classList.add("neu");
+    }
+  };
+}
+
+// ---------- Start ----------
+(async () => {
+  [LAUFZEIT, FOTOS] = await Promise.all([fetch("/laufzeit.js").then(r => r.text()), fetch("/fotos.json").then(r => r.text())]);
+  await liste();
+  if (!WELTEN.length) { nameEl.textContent = "Multiversum"; satzEl.textContent = "Noch gibt es keine Welt. Bau die erste."; tueren(); return; }
+  const h = decodeURIComponent((location.hash || "").slice(1)), host = location.hostname.toLowerCase();
+  const eigen = WELTEN.filter(w => (w.meta.domains || []).includes(host)).sort((a, b) => b.geaendert.localeCompare(a.geaendert))[0];
+  await wende(WELTEN.some(w => w.name === h) ? h : eigen ? eigen.name : WELTEN[Math.floor(Math.random() * WELTEN.length)].name);
+  live();
+})();
+})();
+</script>
+</body>
+</html>

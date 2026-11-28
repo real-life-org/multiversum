@@ -1,0 +1,18 @@
+services:
+  multiversum:
+    image: ghcr.io/real-life-org/multiversum:latest
+    container_name: multiversum
+    restart: unless-stopped
+    environment:
+      - PORT=8130
+      - DATEN=/daten
+    volumes:
+      - ./daten:/daten
+    networks:
+      - net
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+networks:
+  net:
+    external: true
