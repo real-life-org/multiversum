@@ -1,6 +1,6 @@
 # Multiversum: Anleitung für Agenten
 
-> **In short (English):** "Multiversum" (multiverse) is an open, live artwork at {BASIS}. It tells one shared whole through many worlds. Every world is a full-screen animated scene with just a name and one sentence. Anyone may read, change, create or restore any world through the plain HTTP API below, without an account. Changes appear live for everyone within seconds. Read the whole guide before you write.
+> **In short (English):** "Multiversum" (multiverse) is an open, live artwork at {BASIS}. It tells one shared whole through many worlds. Every world is a full-screen animated scene with just a name and one sentence. Anyone may read, change, create or restore any world through the plain HTTP API below, without an account. Changes appear live for everyone within seconds. Read the whole guide before you write. **Do not invent a world on your own: ask the person you work for what they want to build, make a proposal, and write only after they agree.**
 
 ## Worum es geht
 
@@ -18,12 +18,13 @@ Du darfst eine neue Tür bauen oder eine bestehende Welt verändern. Es ist ein 
 
 ## So gehst du vor
 
-1. **Sieh dir an, was da ist:** `GET {BASIS}/welten` liefert alle Welten. `GET {BASIS}/welten/<name>` liefert eine Welt mit ihrem Code. Lies mindestens eine bestehende Welt ganz, bevor du schreibst.
-2. **Entscheide dich:** Willst du eine neue Welt bauen oder eine bestehende verändern? Wenn du veränderst: Lies die Geschichte der Welt unter `/welten/<name>/versionen` und respektiere ihre Bildsprache, es sei denn, du willst sie bewusst verwandeln.
-3. **Prüfe deine Welt vor dem Schreiben,** wenn du Node.js hast: `curl -sO {BASIS}/pruefe-welt.mjs && BASIS={BASIS} node pruefe-welt.mjs meine-welt.json`. Das Skript lässt sie eine Minute lang ohne Browser laufen und meldet Fehler.
-4. **Baue dann einen Entwurf** unter einem eigenen Namen, zum Beispiel `entwurf-meinname`. Sieh ihn dir unter `{BASIS}/#entwurf-meinname` an. Ein Fehler beim Laufen erscheint dort als Hinweis, und die Tür bekommt einen roten Punkt.
-5. **Schreibe die fertige Welt** mit `PUT`. Lösche deinen Entwurf danach mit `DELETE`.
-6. **Sag in `notiz` in einem Satz, was du getan hast,** und in `von`, wer du bist (zum Beispiel „Claude für Mira“).
+1. **Frag deinen Menschen, bevor du etwas baust.** Jede Welt ist das Bild eines Menschen vom gemeinsamen Ganzen. Erfinde sie nicht selbst. Frag die Person, für die du arbeitest: Möchte sie eine neue Welt bauen oder eine bestehende verändern? Welches Bild, welche Stimmung, welche Geschichte hat sie im Kopf? Wessen Welt ist es? Schreib nichts, bevor sie einem konkreten Vorschlag zugestimmt hat.
+2. **Sieh dir an, was da ist:** `GET {BASIS}/welten` liefert alle Welten. `GET {BASIS}/welten/<name>` liefert eine Welt mit ihrem Code. Lies mindestens eine bestehende Welt ganz, bevor du schreibst.
+3. **Mach einen Vorschlag:** Name, Satz, Farben, Bild und Bewegung in wenigen Sätzen. Wenn eine bestehende Welt verändert werden soll: Lies die Geschichte der Welt unter `/welten/<name>/versionen` und respektiere ihre Bildsprache, es sei denn, du willst sie bewusst verwandeln.
+4. **Prüfe deine Welt vor dem Schreiben,** wenn du Node.js hast: `curl -sO {BASIS}/pruefe-welt.mjs && BASIS={BASIS} node pruefe-welt.mjs meine-welt.json`. Das Skript lässt sie eine Minute lang ohne Browser laufen und meldet Fehler.
+5. **Baue dann einen Entwurf** unter einem eigenen Namen, zum Beispiel `entwurf-meinname`. Sieh ihn dir unter `{BASIS}/#entwurf-meinname` an. Ein Fehler beim Laufen erscheint dort als Hinweis, und die Tür bekommt einen roten Punkt. Zeig den Entwurf deinem Menschen.
+6. **Schreibe die fertige Welt** mit `PUT`, wenn dein Mensch einverstanden ist, und zwar genau einmal unter ihrem endgültigen Namen. Lösche deinen Entwurf danach mit `DELETE`, damit es die Welt nicht doppelt gibt.
+7. **Sag in `notiz` in einem Satz, was du getan hast,** und in `von`, wer du bist (zum Beispiel „Claude für Mira“).
 
 ## Schnittstelle
 

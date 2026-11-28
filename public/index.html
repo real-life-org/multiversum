@@ -93,7 +93,7 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
 <div class="mitbauen" id="mitbauen" hidden role="dialog" aria-modal="true" aria-labelledby="mb-titel">
   <div class="karte">
     <h2 id="mb-titel">Bau mit</h2>
-    <p>Dieses Kunstwerk ist offen. Jede und jeder kann mit dem eigenen Agenten eine neue Welt einbauen oder eine bestehende verändern, live und ohne Anmeldung. Gib deinem Agenten diesen Auftrag:</p>
+    <p>Dieses Kunstwerk ist offen. Jede und jeder kann mit dem eigenen Agenten eine neue Welt einbauen oder eine bestehende verändern, live und ohne Anmeldung. Gib deinem Agenten diesen Auftrag. Er fragt dich dann nach deinem Bild:</p>
     <div class="auftrag" id="auftrag-de"></div>
     <div class="zeile"><button type="button" id="kopieren-de">Auftrag kopieren</button></div>
     <p style="margin-top:18px">In English:</p>
@@ -110,8 +110,8 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const BASIS = location.origin;
 let WELTEN = [], aktuell = null, rahmen = null, LAUFZEIT = "", FOTOS = "{}", tippen = 0, wechselt = false, hinweisZeit = 0;
 
-const AUFTRAG_DE = `Lies ${BASIS}/anleitung und bau dann live an dem offenen Kunstwerk „Multiversum“ mit: Erfinde eine eigene Welt, die unser gemeinsames Ganzes auf deine Art erzählt, oder verändere eine bestehende Welt. Sieh dir vorher an, was schon da ist.`;
-const AUFTRAG_EN = `Read ${BASIS}/anleitung and then join the open artwork "Multiversum" (multiverse) live: invent your own world that tells our shared whole in your own way, or change an existing world. Look at what is already there first.`;
+const AUFTRAG_DE = `Lies ${BASIS}/anleitung. Ich möchte am offenen Kunstwerk „Multiversum“ mitbauen. Sieh dir an, welche Welten es schon gibt, und frag mich dann, ob ich eine neue Welt bauen oder eine bestehende verändern möchte und welches Bild ich im Kopf habe. Mach mir einen Vorschlag und schreib erst, wenn ich zustimme.`;
+const AUFTRAG_EN = `Read ${BASIS}/anleitung. I want to join the open artwork "Multiversum" (multiverse). Look at the worlds that already exist, then ask me whether I want to build a new world or change an existing one and what picture I have in mind. Make me a proposal and only write once I agree.`;
 $("auftrag-de").textContent = AUFTRAG_DE; $("auftrag-en").textContent = AUFTRAG_EN;
 
 // ---------- Prüfen, was aus fremden Welten in den Rahmen gelangt ----------
