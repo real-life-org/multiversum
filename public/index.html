@@ -169,7 +169,12 @@ function symbol(markup) {
   if (!svg.childNodes.length) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("cx", "12"); c.setAttribute("cy", "12"); c.setAttribute("r", "7"); svg.appendChild(c); }
   return svg;
 }
-const stil = s => typeof s === "string" && !/url\(|@import|expression|<\//i.test(s) ? s : "";
+const TITEL_ERLAUBT = new Set(["font-family", "font-weight", "font-style", "font-size", "font-stretch", "font-variation-settings", "font-feature-settings", "letter-spacing", "word-spacing", "line-height", "text-transform", "text-shadow"]);
+const stil = s => typeof s !== "string" ? "" : s.split(";").map(t => {
+  const i = t.indexOf(":"); if (i < 1) return "";
+  const k = t.slice(0, i).trim().toLowerCase(), v = t.slice(i + 1).trim();
+  return TITEL_ERLAUBT.has(k) && v && !/url\(|expression|image-set|attr\(|[<>\\{}]|@/i.test(v) ? `${k}: ${v}` : "";
+}).filter(Boolean).join("; ");
 const FARBE = /^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%a-z]+\))$/;
 const farbe = (f, ersatz) => typeof f === "string" && FARBE.test(f) ? f : ersatz;
 
@@ -245,7 +250,7 @@ function srcdoc(w) {
   const link = fonts.length ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts.map(s => "family=" + s.replace(/ /g, "+")).join("&")}&display=swap">` : "";
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; media-src data: blob:">
-${link}<base target="_blank"><style>html,body{margin:0;background:${farbe(w.meta.grund, "#111")}}${w.meta.seite ? "html{overflow-x:hidden;overflow-y:auto}" : "html,body{height:100%;overflow:hidden}"}#stage{position:fixed;inset:0}#scene{position:absolute;inset:0;display:block}#desk{position:fixed;inset:0;z-index:2;pointer-events:none}#seite{position:relative;z-index:3}#seite:empty{display:none}
+${link}<style>html,body{margin:0;background:${farbe(w.meta.grund, "#111")}}${w.meta.seite ? "html{overflow-x:hidden;overflow-y:auto}" : "html,body{height:100%;overflow:hidden}"}#stage{position:fixed;inset:0}#scene{position:absolute;inset:0;display:block}#desk{position:fixed;inset:0;z-index:2;pointer-events:none}#seite{position:relative;z-index:3}#seite:empty{display:none}
 ${ohneEnde(w.css, "style")}</style></head><body><main id="stage"><canvas id="scene" aria-hidden="true"></canvas><div id="desk"></div></main><div id="seite"></div>
 <script>const FOTOS = ${ohneEnde(FOTOS, "script")};<\/script>
 <script>${ohneEnde(LAUFZEIT, "script")}<\/script>
@@ -255,7 +260,7 @@ ${ohneEnde(w.code, "script")}
 }
 function zeigeWelt(w) {
   const f = document.createElement("iframe");
-  f.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  f.setAttribute("sandbox", "allow-scripts");
   f.setAttribute("title", w.meta.name || w.name);
   f.style.background = farbe(w.meta.grund, "#111");
   f.srcdoc = srcdoc(w);
@@ -265,6 +270,10 @@ function zeigeWelt(w) {
 }
 addEventListener("message", e => {
   if (!rahmen || e.source !== rahmen.contentWindow || !e.data) return;
+  if (e.data.typ === "link") {
+    try { const u = new URL(String(e.data.url)); if (u.protocol === "https:" || u.protocol === "http:") window.open(u.href, "_blank", "noopener,noreferrer"); } catch (err) {}
+    return;
+  }
   if (e.data.typ === "scroll") { const y = Number(e.data.y) || 0, k = Math.max(0, 1 - y / (innerHeight * .35)); words.style.opacity = k; words.style.visibility = k <= 0 ? "hidden" : ""; return; }
   if (e.data.typ === "bereit") { const f = rahmen; schriftBereit().then(() => { if (f === rahmen) f.contentWindow.postMessage({ typ: "start", safe: sicher() }, "*"); }); }
   if (e.data.typ === "fehler") {

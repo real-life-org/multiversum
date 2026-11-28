@@ -16,6 +16,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Check the server and every seed world
         run: |
           node --check server.mjs

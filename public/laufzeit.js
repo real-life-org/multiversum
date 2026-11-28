@@ -92,6 +92,13 @@ function __schleife(now) {
   requestAnimationFrame(__schleife);
 }
 addEventListener("resize", () => size());
+// Links öffnet der Rahmen (nur http und https), die Welt selbst darf keine Fenster öffnen.
+document.addEventListener("click", e => {
+  const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+  if (!a) return;
+  e.preventDefault();
+  __melde("link", { url: a.href });
+}, true);
 let __scrollWartet = false;
 addEventListener("scroll", () => {
   if (__scrollWartet) return; __scrollWartet = true;

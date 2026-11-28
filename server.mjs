@@ -13,6 +13,19 @@ const DATEN = process.env.DATEN || path.join(HIER, "daten");
 const WELTEN = path.join(DATEN, "welten");
 const OEFFENTLICH = path.join(HIER, "public");
 const MAX_KOERPER = 900 * 1024;
+const MAX_SPEICHER = Number(process.env.MAX_SPEICHER_MB || 2048) * 1024 * 1024;
+const MAX_WELTEN = Number(process.env.MAX_WELTEN || 300);
+const MAX_HOERER = 1000, MAX_HOERER_JE_IP = 10, MAX_SCHREIBEN_GESAMT = 400;
+const TITEL_ERLAUBT = new Set(["font-family", "font-weight", "font-style", "font-size", "font-stretch", "font-variation-settings", "font-feature-settings", "letter-spacing", "word-spacing", "line-height", "text-transform", "text-shadow"]);
+function titelStil(s) {
+  const raus = [], rein = [];
+  for (const teil of String(s).split(";")) {
+    const t = teil.trim(); if (!t) continue;
+    const i = t.indexOf(":"); const k = i > 0 ? t.slice(0, i).trim().toLowerCase() : "", v = i > 0 ? t.slice(i + 1).trim() : "";
+    if (!TITEL_ERLAUBT.has(k) || !v || /url\(|expression|image-set|attr\(|[<>\\{}]|@/i.test(v)) raus.push(k || t); else rein.push(`${k}: ${v}`);
+  }
+  return { stil: rein.join("; ") + (rein.length ? ";" : ""), raus };
+}
 const NAME = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const FARBE = /^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%a-z]+\))$/;
 const SCHRIFT = /^[A-Za-z0-9 ]{2,40}(:[A-Za-z0-9,;.@]{1,80})?$/;
@@ -36,6 +49,15 @@ async function schreibeAtomar(datei, inhalt) {
 async function fassung(n, v) {
   return JSON.parse(await fs.readFile(path.join(ordner(n), `${String(v).padStart(5, "0")}.json`), "utf8"));
 }
+let belegt = 0, listeCache = null;
+async function groesse(dir) {
+  let n = 0;
+  for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    const p = path.join(dir, e.name);
+    n += e.isDirectory() ? await groesse(p) : (await fs.stat(p).catch(() => ({ size: 0 }))).size;
+  }
+  return n;
+}
 let schreibKette = Promise.resolve();
 function nacheinander(fn) { const p = schreibKette.then(fn, fn); schreibKette = p.catch(() => {}); return p; }
 
@@ -45,12 +67,15 @@ async function speichere(n, welt, extra = {}) {
     const alt = await stand(n);
     const v = (alt?.aktuell || 0) + 1, jetzt = new Date().toISOString();
     const eintrag = { name: n, version: v, zeit: jetzt, ...welt, ...extra };
-    await schreibeAtomar(path.join(ordner(n), `${String(v).padStart(5, "0")}.json`), JSON.stringify(eintrag));
+    const text = JSON.stringify(eintrag);
+    await schreibeAtomar(path.join(ordner(n), `${String(v).padStart(5, "0")}.json`), text);
+    belegt += Buffer.byteLength(text); listeCache = null;
     await schreibeAtomar(path.join(ordner(n), "stand.json"), JSON.stringify({ aktuell: v, erstellt: alt?.erstellt || jetzt, geaendert: jetzt, geloescht: !!extra.geloescht }));
     return eintrag;
   });
 }
 async function alleWelten() {
+  if (listeCache) return listeCache;
   let namen = [];
   try { namen = (await fs.readdir(WELTEN)).filter(n => NAME.test(n)); } catch {}
   const liste = [];
@@ -59,6 +84,7 @@ async function alleWelten() {
     try { const f = await fassung(n, s.aktuell); liste.push({ name: n, version: s.aktuell, erstellt: s.erstellt, geaendert: s.geaendert, meta: f.meta }); } catch {}
   }
   liste.sort((a, b) => (a.meta.position ?? 1e6) - (b.meta.position ?? 1e6) || a.erstellt.localeCompare(b.erstellt));
+  listeCache = liste;
   return liste;
 }
 async function saeen() {
@@ -79,7 +105,11 @@ function pruefe(b) {
   const text = (k, max, pflicht) => { const v = m[k]; if (v == null || v === "") { if (pflicht) f.push(`meta.${k} fehlt.`); return; } if (typeof v !== "string" || v.length > max) f.push(`meta.${k} muss Text mit höchstens ${max} Zeichen sein.`); else out[k] = v; };
   text("name", 60, true); text("satz", 160, false);
   text("titel", 800, false); text("satzStil", 800, false); text("symbol", 4000, false);
-  for (const k of ["titel", "satzStil"]) if (out[k] && /url\(|@import|expression|<\//i.test(out[k])) f.push(`meta.${k} darf kein url(), @import oder </ enthalten.`);
+  for (const k of ["titel", "satzStil"]) if (out[k]) {
+    const t = titelStil(out[k]);
+    if (t.raus.length) f.push(`meta.${k}: erlaubt sind nur ${[...TITEL_ERLAUBT].join(", ")} (ohne url(), Klammern für Blöcke oder Backslash). Nicht erlaubt: ${t.raus.join(", ")}.`);
+    else out[k] = t.stil;
+  }
   if (m.grund != null) { if (FARBE.test(m.grund)) out.grund = m.grund; else f.push("meta.grund muss eine Farbe sein, z. B. #102030."); } else f.push("meta.grund fehlt (Hintergrundfarbe).");
   out.farben = {};
   for (const k of ["fg", "fg2", "ui", "uibg", "active"]) { const v = m.farben?.[k]; if (v != null) { if (FARBE.test(v)) out.farben[k] = v; else f.push(`meta.farben.${k} muss eine Farbe sein.`); } }
@@ -117,18 +147,25 @@ async function domainKarte() {
 
 // ---------- Live ----------
 const hoerer = new Set();
+function sende(r, zeile) {
+  if (!r.write(zeile) && r.writableLength > 256 * 1024) { hoerer.delete(r); r.destroy(); }
+}
 function melde(ereignis) {
   const zeile = `data: ${JSON.stringify(ereignis)}\n\n`;
-  for (const r of hoerer) r.write(zeile);
+  for (const r of hoerer) sende(r, zeile);
 }
-setInterval(() => { for (const r of hoerer) r.write(": still\n\n"); }, 25000).unref();
+setInterval(() => { for (const r of hoerer) sende(r, ": still\n\n"); }, 25000).unref();
 
 // ---------- Schutz vor Fluten ----------
 const schreiber = new Map();
+let alleSchreiben = [];
 function zuViel(ip) {
   const jetzt = Date.now(), l = (schreiber.get(ip) || []).filter(t => jetzt - t < 600000);
-  l.push(jetzt); schreiber.set(ip, l);
-  return l.length > 40;
+  alleSchreiben = alleSchreiben.filter(t => jetzt - t < 600000);
+  if (l.length >= 40 || alleSchreiben.length >= MAX_SCHREIBEN_GESAMT) return true;
+  l.push(jetzt); schreiber.set(ip, l); alleSchreiben.push(jetzt);
+  if (schreiber.size > 5000) for (const [k, v] of schreiber) if (!v.some(t => jetzt - t < 600000)) schreiber.delete(k);
+  return false;
 }
 
 // ---------- HTTP ----------
@@ -147,9 +184,11 @@ function koerper(req) {
 const basis = req => `${req.headers["x-forwarded-proto"] || "http"}://${req.headers["x-forwarded-host"] || req.headers.host}`;
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://x"), teile = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
   try {
+    let url, teile;
+    try { url = new URL(req.url, "http://x"); teile = url.pathname.split("/").filter(Boolean).map(decodeURIComponent); }
+    catch { return antwort(res, 400, { fehler: ["Ungültiger Pfad."] }); }
     if (req.method === "OPTIONS") {
       res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" });
       return res.end();
@@ -163,6 +202,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/domains") return antwort(res, 200, Object.fromEntries(await domainKarte()));
     if (req.method === "GET" && url.pathname === "/ereignisse") {
+      const meine = [...hoerer].filter(r => r.ip === ip).length;
+      if (hoerer.size >= MAX_HOERER || meine >= MAX_HOERER_JE_IP) return antwort(res, 429, { fehler: ["Zu viele Live-Verbindungen."] });
+      res.ip = ip;
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "X-Accel-Buffering": "no" });
       res.write("retry: 3000\n\n"); hoerer.add(res); req.on("close", () => hoerer.delete(res)); return;
     }
@@ -182,6 +224,8 @@ const server = http.createServer(async (req, res) => {
         if (zuViel(ip)) return antwort(res, 429, { fehler: ["Zu viele Änderungen in kurzer Zeit. Bitte ein paar Minuten warten."] });
         let b; try { b = JSON.parse(await koerper(req)); } catch (e) { return antwort(res, 400, { fehler: ["Kein gültiges JSON: " + e.message] }); }
         const p = pruefe(b); if (p.fehler) return antwort(res, 422, { fehler: p.fehler });
+        if (belegt > MAX_SPEICHER) return antwort(res, 507, { fehler: ["Der Speicher des Kunstwerks ist voll. Bitte Anton Bescheid geben."] });
+        if (!s && (await fs.readdir(WELTEN)).length >= MAX_WELTEN) return antwort(res, 507, { fehler: [`Es gibt schon ${MAX_WELTEN} Welten. Verändere lieber eine bestehende.`] });
         const e = await speichere(n, p.welt);
         melde({ typ: "geaendert", name: n, version: e.version });
         return antwort(res, s ? 200 : 201, { name: n, version: e.version, ansehen: `${basis(req)}/#${n}` });
@@ -226,6 +270,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+process.on("unhandledRejection", e => console.error("Unbehandelt:", e));
+process.on("uncaughtException", e => console.error("Unerwartet:", e));
 await fs.mkdir(WELTEN, { recursive: true });
 await saeen();
+belegt = await groesse(DATEN);
 server.listen(PORT, () => console.log(`Multiversum auf Port ${PORT}, Daten in ${DATEN}`));

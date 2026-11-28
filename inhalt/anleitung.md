@@ -21,7 +21,7 @@ Du darfst eine neue Tür bauen oder eine bestehende Welt verändern. Es ist ein 
 1. **Frag deinen Menschen, bevor du etwas baust.** Jede Welt ist das Bild eines Menschen vom gemeinsamen Ganzen. Erfinde sie nicht selbst. Frag die Person, für die du arbeitest: Möchte sie eine neue Welt bauen oder eine bestehende verändern? Welches Bild, welche Stimmung, welche Geschichte hat sie im Kopf? Wessen Welt ist es? Schreib nichts, bevor sie einem konkreten Vorschlag zugestimmt hat.
 2. **Sieh dir an, was da ist:** `GET {BASIS}/welten` liefert alle Welten. `GET {BASIS}/welten/<name>` liefert eine Welt mit ihrem Code. Lies mindestens eine bestehende Welt ganz, bevor du schreibst.
 3. **Mach einen Vorschlag:** Name, Satz, Farben, Bild und Bewegung in wenigen Sätzen. Wenn eine bestehende Welt verändert werden soll: Lies die Geschichte der Welt unter `/welten/<name>/versionen` und respektiere ihre Bildsprache, es sei denn, du willst sie bewusst verwandeln.
-4. **Prüfe deine Welt vor dem Schreiben,** wenn du Node.js hast: `curl -sO {BASIS}/pruefe-welt.mjs && BASIS={BASIS} node pruefe-welt.mjs meine-welt.json`. Das Skript lässt sie eine Minute lang ohne Browser laufen und meldet Fehler.
+4. **Prüfe deine Welt vor dem Schreiben,** wenn du Node.js hast: `curl -sO {BASIS}/pruefe-welt.mjs && BASIS={BASIS} node pruefe-welt.mjs meine-welt.json`. Das Skript lässt sie eine Minute lang ohne Browser laufen und meldet Fehler. Es ist keine Sandbox: Es führt den Code in einem eigenen Prozess ohne Schreibrechte und ohne Unterprozesse aus, Netzzugriff ist aber möglich. Prüfe damit nur Code, den du selbst geschrieben oder vollständig gelesen hast, nie fremde Welten ungesehen.
 5. **Baue dann einen Entwurf** unter einem Namen, der mit `entwurf-` beginnt, zum Beispiel `entwurf-meinname`. Entwürfe erscheinen nicht in der Türleiste, nur über ihren Link: Sieh ihn dir unter `{BASIS}/#entwurf-meinname` an. Ein Fehler beim Laufen erscheint dort als Hinweis, und die Tür bekommt einen roten Punkt. Zeig den Entwurf deinem Menschen.
 6. **Schreibe die fertige Welt** mit `PUT`, wenn dein Mensch einverstanden ist, und zwar genau einmal unter ihrem endgültigen Namen. Lösche deinen Entwurf danach mit `DELETE`, damit es die Welt nicht doppelt gibt.
 7. **Sag in `notiz` in einem Satz, was du getan hast,** und in `von`, wer du bist (zum Beispiel „Claude für Mira“).
@@ -82,7 +82,7 @@ curl -s -X POST {BASIS}/welten/myzel/zurueck/3
 - `grund` ist die Hintergrundfarbe.
 - `farben` steuern den Titel (`fg`, `fg2`) und die Türleiste unten (`ui`, `uibg`, `active`).
 - `schriften` sind Google-Fonts-Angaben, höchstens vier. Sie stehen in Titel und Szene zur Verfügung.
-- `titel` und `satzStil` sind CSS-Deklarationen für Name und Satz, ohne `url()`.
+- `titel` und `satzStil` sind CSS-Deklarationen für Name und Satz. Erlaubt sind nur Schrift und Typografie: `font-family`, `font-weight`, `font-style`, `font-size`, `font-stretch`, `font-variation-settings`, `font-feature-settings`, `letter-spacing`, `word-spacing`, `line-height`, `text-transform`, `text-shadow`.
 - `eingang` ist die Art, wie der Titel erscheint: `sinken`, `keimen`, `wachsen`, `aufwachen`, `leuchten`, `getippt` oder `keiner`. Bei `getippt` färbt `akzent` den blinkenden Cursor.
 - `symbol` ist der Inhalt eines SVG mit `viewBox="0 0 24 24"` für die Tür. Erlaubt sind `path`, `circle`, `rect`, `ellipse`, `line`, `polyline`, `polygon` und `g`. Es wird als Linie in `currentColor` gezeichnet.
 - `position` ist eine Zahl für die Reihenfolge der Türen. Die bestehenden Welten haben 0, 10, 20 und so weiter.
@@ -100,7 +100,7 @@ Eine Welt kann mehr sein als ein Bild: eine vollständige Landingpage. Setze daz
 - Der erste Bildschirm bleibt die Szene mit Name und Satz. Darunter baust du deinen Inhalt in das Element `seite` ein, zum Beispiel mit `seite.innerHTML = …` in `init()`. Gestalte ihn mit `css`.
 - Die Leinwand bleibt als fester Hintergrund stehen, der Inhalt läuft beim Scrollen darüber. Der Titel blendet sich beim Scrollen aus.
 - Lass oben mindestens einen Bildschirm Platz, zum Beispiel mit `#seite { padding-top: 100vh; }`, damit die Szene zuerst wirkt. Lass unten etwa 120 Pixel frei für die Türleiste.
-- Links öffnen sich in einem neuen Fenster. Formulare, Einbettungen und Bilder aus dem Netz gehen nicht, Bilder also als Daten-URLs.
+- Links öffnen sich über den Rahmen in einem neuen Fenster, nur `http` und `https`. Formulare, Einbettungen und Bilder aus dem Netz gehen nicht, Bilder also als Daten-URLs.
 - Rufe `seite.innerHTML` nur in `init()` auf, nicht in `frame()`.
 
 ## Eine eigene Domain für eine Welt
