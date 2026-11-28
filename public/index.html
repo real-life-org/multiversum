@@ -68,15 +68,15 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
 
 .fassung {
   position: absolute; z-index: 4; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
-  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border: 0; border-radius: 999px;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
   background: var(--uibg); color: var(--ui); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  font: 500 12px/1.3 system-ui, sans-serif; letter-spacing: .01em; opacity: .8; cursor: pointer; transition: opacity .2s;
+  opacity: .7; cursor: pointer; transition: opacity .2s, background-color .3s, color .3s;
 }
-.fassung svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
-.fassung:hover, .fassung:focus-visible, .fassung.alt { opacity: 1; }
+.fassung svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fassung:hover, .fassung:focus-visible { opacity: 1; }
+.fassung.alt { opacity: 1; background: var(--active); color: var(--bg); }
 @media (max-width: 600px) { .fassung { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); } .fassungen { bottom: calc(env(safe-area-inset-bottom, 0px) + 114px); } }
 .fassung[hidden] { display: none; }
-.fassung u { text-decoration: none; border-bottom: 1px dotted currentColor; }
 .fassungen {
   position: absolute; z-index: 5; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
   width: min(300px, calc(100vw - 24px)); max-height: 46vh; overflow: auto; padding: 6px; border-radius: 12px;
@@ -303,12 +303,9 @@ function fassungZeigen() {
   const n = FASSUNGEN.length ? FASSUNGEN[0].version : 0;
   fassungEl.hidden = n < 2 && !ansicht;
   fassungEl.classList.toggle("alt", !!ansicht);
-  fassungEl.replaceChildren();
-  fassungEl.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>');
-  if (ansicht) {
-    fassungEl.append(`Fassung ${ansicht} von ${n} · `);
-    const u = document.createElement("u"); u.textContent = "zur aktuellen"; fassungEl.append(u);
-  } else fassungEl.append(`Fassung ${n}`);
+  fassungEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4.5V8h3.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  const t = ansicht ? `Fassung ${ansicht} von ${n} wird angezeigt` : `Fassungen dieser Welt (${n})`;
+  fassungEl.title = t; fassungEl.setAttribute("aria-label", t);
 }
 async function fassungenLaden(name) {
   FASSUNGEN = [];
@@ -317,6 +314,11 @@ async function fassungenLaden(name) {
 }
 function listeZeigen() {
   fassungenEl.replaceChildren();
+  if (ansicht) {
+    const z = document.createElement("button"); z.type = "button"; z.className = "wieder";
+    z.textContent = "Zur aktuellen Fassung"; z.addEventListener("click", () => { fassungenEl.hidden = true; zurAktuellen(); });
+    fassungenEl.append(z);
+  }
   for (const f of FASSUNGEN) {
     const b = document.createElement("button"); b.type = "button";
     const istAktuell = f.version === FASSUNGEN[0].version;
@@ -349,8 +351,7 @@ async function fassungAnsehen(v) {
   try { history.replaceState(null, "", `#${aktuell.name}@${v}`); } catch (e) {}
 }
 function zurAktuellen() { if (aktuell) { ansicht = 0; wende(aktuell.name); } }
-fassungEl.addEventListener("click", e => {
-  if (ansicht && e.target.tagName === "U") { zurAktuellen(); return; }
+fassungEl.addEventListener("click", () => {
   if (fassungenEl.hidden) { listeZeigen(); fassungenEl.hidden = false; } else fassungenEl.hidden = true;
 });
 document.addEventListener("click", e => { if (!fassungenEl.hidden && !fassungenEl.contains(e.target) && e.target !== fassungEl && !fassungEl.contains(e.target)) fassungenEl.hidden = true; });
