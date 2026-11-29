@@ -58,6 +58,19 @@ const foto = n => (typeof FOTOS === "object" ? FOTOS[String(n).split(" ")[0]] : 
 
 const __melde = (typ, daten) => { try { parent.postMessage(Object.assign({ typ }, daten), "*"); } catch (e) {} };
 let __welt = null, __laeuft = false, __gemeldet = false;
+// einmal(name, zeichne): zeichnet etwas Teures (etwa einen Hintergrund) einmal auf eine eigene Leinwand
+// in Bildschirmgröße und gibt sie zurück; danach nur noch ctx.drawImage(einmal(...), 0, 0, S.W, S.H).
+// Wird bei jedem Betreten der Welt und bei jeder Größenänderung neu gezeichnet.
+const __einmal = new Map();
+function einmal(name, zeichne) {
+  let c = __einmal.get(name);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = Math.round(S.W * DPR); c.height = Math.round(S.H * DPR);
+    const x = c.getContext("2d"); x.setTransform(DPR, 0, 0, DPR, 0, 0); zeichne(x);
+    __einmal.set(name, c);
+  }
+  return c;
+}
 function __fehler(e) {
   if (__gemeldet) return; __gemeldet = true;
   __melde("fehler", { text: String(e && e.message || e).slice(0, 300) });
@@ -66,8 +79,9 @@ addEventListener("error", e => __fehler(e.error || e.message));
 addEventListener("unhandledrejection", e => __fehler(e.reason));
 
 function size() {
-  DPR = Math.min(1.5, window.devicePixelRatio || 1);
   S.W = stage.clientWidth; S.H = stage.clientHeight;
+  // Pixel-Obergrenze: auf sehr großen Bildschirmen höchstens etwa 2,4 Millionen Leinwandpixel
+  DPR = Math.max(.75, Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / Math.max(1, S.W * S.H))));
   for (const c of [cv, layer]) { c.width = Math.round(S.W * DPR); c.height = Math.round(S.H * DPR); }
   cv.style.width = S.W + "px"; cv.style.height = S.H + "px";
 }
@@ -80,17 +94,25 @@ function __szene() {
   try {
     resetCtx(ctx); resetCtx(lx);
     lx.clearRect(0, 0, S.W, S.H);
+    __einmal.clear();
     S.t = 0;
     __welt.init();
     if (reduced) for (let i = 0; i < 700; i++) { S.t += 1 / 30; resetCtx(ctx); __welt.frame(1 / 30); }
   } catch (e) { __fehler(e); __laeuft = false; }
 }
-let __last = 0;
+// 30 Bilder pro Sekunde (eine Welt kann mit fps: 60 im zurückgegebenen Objekt mehr verlangen);
+// braucht ein Bild auf diesem Rechner zu lange, geht die Laufzeit auf 20 zurück.
+let __last = 0, __acc = 0, __last_arbeit = 0, __fps = 30;
 function __schleife(now) {
-  const dt = Math.min(.05, (now - __last) / 1000); __last = now;
-  if (__laeuft && !reduced) {
+  __acc += Math.min(.25, (now - __last) / 1000); __last = now;
+  const ziel = (__welt && __welt.fps) || __fps;
+  if (__laeuft && !reduced && __acc >= 1 / ziel - .004) {
+    const dt = Math.min(.05, __acc); __acc = 0;
+    const t0 = performance.now();
     try { S.t += dt; resetCtx(ctx); __welt.frame(dt); }
     catch (e) { __fehler(e); __laeuft = false; }
+    __last_arbeit = __last_arbeit * .95 + (performance.now() - t0) * .05;
+    if (!(__welt && __welt.fps) && __fps > 20 && __last_arbeit > 18) __fps = 20;
   }
   requestAnimationFrame(__schleife);
 }
@@ -115,7 +137,7 @@ addEventListener("message", e => {
     size(); __szene(); __laeuft = true;
     requestAnimationFrame(t => { __last = t; __schleife(t); });
   } else if (d.typ === "safe") {
-    size();
+    size(); __einmal.clear();
     try { if (typeof __welt.keep === "function") { resetCtx(ctx); resetCtx(lx); __welt.keep(); } else __szene(); }
     catch (err) { __fehler(err); }
   }

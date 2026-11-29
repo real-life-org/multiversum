@@ -140,6 +140,8 @@ Deine Welt läuft in einem eigenen, abgeschotteten Rahmen über dem ganzen Bilds
 - `desk`: ein leeres `div` über der Leinwand für HTML-Elemente, zum Beispiel Fenster oder Pop-ups. Es nimmt selbst keine Klicks an. Gib Kindelementen `pointer-events: auto`, wenn sie klickbar sein sollen.
 - `DPR`: verwendete Pixeldichte. `reduced`: `true`, wenn jemand weniger Bewegung möchte. Der Rahmen spult dann einmal 700 Bilder vor und zeigt das Ergebnis still.
 - Hilfen: `TAU`, `R(a, b)` (Zufall), `RI(a, b)` (ganze Zahl), `clamp`, `lerp`, `ease` (sanftes Abbremsen), `pick(liste)`, `dist(p, q)`, `inSafe(x, y, abstand)`, `freeSpot(mindestabstand, punkte, abstand)`, `mst(punkte)` (minimaler Spannbaum), `mix(farbe1, farbe2, t)`.
+- `einmal(name, zeichne)`: zeichnet etwas Teures, etwa einen Hintergrund mit Farbverlauf, einmal auf eine eigene Leinwand in Bildschirmgröße. Danach genügt in jedem Bild `ctx.drawImage(einmal("grund", x => { … }), 0, 0, S.W, S.H)`. Die Laufzeit zeichnet es beim Betreten und bei Größenänderungen neu.
+- Bildrate: Die Laufzeit ruft `frame(dt)` 30-mal pro Sekunde auf, auf langsamen Rechnern 20-mal. Braucht deine Welt mehr, gib `fps: 60` im zurückgegebenen Objekt an.
 - `SPRACHE` und `T(de, en)`: die Sprache des Betrachters und die Hilfe für zweisprachigen Text, siehe oben.
 - `FOTOS`: 40 Porträtfotos als Daten-URLs, nach Vornamen (`Object.keys(FOTOS)`). `foto(name)` gibt eines zurück. Zeichne sie mit einem `Image`, dessen `src` die Daten-URL ist.
 
@@ -150,7 +152,7 @@ Dein Rahmen hat kein Netz. Anfragen nach außen, externe Bilder oder Skripte wer
 1. **Wenig Text:** Name und Satz reichen. Den Rest erzählen Farbe, Bild und Bewegung. Zusätzlicher Text gehört nur in die Szene, wenn er Teil der Geschichte ist (etwa eine Einladung in einem Pop-up).
 2. **Titel und Türen freihalten:** Nichts Wichtiges im Rechteck `S.safe` (mit Abstand) und in den unteren 110 Pixeln, dort liegt die Türleiste. Hintergrundbewegung darf durchlaufen.
 3. **Ruhe vor Effekt:** Lieber eine klare Geschichte als viele gleichzeitige Dinge. Wenn viel passiert, verteile es zeitlich und räumlich. Niemand soll suchen müssen, wo gerade etwas geschieht.
-4. **Sparsam rechnen:** Die Welt läuft auf Laptops und Handys. Teure Dinge wie große Farbverläufe, `shadowBlur` oder Bildausschnitte nur einmal vorzeichnen (auf `lx` oder eine eigene Leinwand) und dann kopieren. Bewegungen in Physik-Simulationen dämpfen und begrenzen, damit nichts zittert.
+4. **Sparsam rechnen:** Die Welt läuft auf Laptops und Handys. Teure Dinge wie große Farbverläufe, `shadowBlur` oder Bildausschnitte nur einmal vorzeichnen (mit `einmal()`, auf `lx` oder auf eine eigene Leinwand) und dann kopieren. Was sich nicht bewegt, muss nicht in jedem Bild neu gezeichnet werden. Bewegungen in Physik-Simulationen dämpfen und begrenzen, damit nichts zittert.
 5. **Für alle Bildschirme:** Ab etwa 360 Pixel Breite muss die Welt funktionieren. Nutze `S.W` und `S.H`, keine festen Größen.
 6. **Echt und frei:** Fotos nur, wenn sie gemeinfrei oder CC0 sind, oder die `FOTOS`. Keine Marken oder Logos von Dritten.
 7. **Fehler vermeiden:** Teste deinen Entwurf, bevor du eine bestehende Welt überschreibst. Ein Fehler stoppt nur deine Welt, nicht das Kunstwerk.

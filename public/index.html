@@ -45,7 +45,7 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
 .doors {
   position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%);
   display: flex; gap: 4px; padding: 5px; border-radius: 999px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
-  background: var(--uibg); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background-color .4s;
+  background: var(--uibg); box-shadow: 0 2px 12px rgba(0,0,0,.12); transition: background-color .4s;
 }
 .doors button {
   flex: none; position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
@@ -69,8 +69,8 @@ body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-s
 .fassung {
   position: absolute; z-index: 4; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
   display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--uibg); color: var(--ui); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  opacity: .7; cursor: pointer; transition: opacity .2s, background-color .3s, color .3s;
+  background: var(--uibg); color: var(--ui);
+  opacity: .8; cursor: pointer; transition: opacity .2s, background-color .3s, color .3s;
 }
 .fassung svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fassung:hover, .fassung:focus-visible { opacity: 1; }

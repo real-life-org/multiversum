@@ -140,6 +140,8 @@ Your world runs in its own sealed frame across the whole screen. Available there
 - `desk`: an empty `div` above the canvas for HTML elements, such as windows or pop-ups. It takes no clicks itself. Give child elements `pointer-events: auto` if they should be clickable.
 - `DPR`: the pixel density in use. `reduced`: `true` if someone prefers less motion. The frame then runs 700 frames ahead once and shows the result still.
 - Helpers: `TAU`, `R(a, b)` (random), `RI(a, b)` (integer), `clamp`, `lerp`, `ease` (gentle slow-down), `pick(list)`, `dist(p, q)`, `inSafe(x, y, margin)`, `freeSpot(minDistance, points, margin)`, `mst(points)` (minimum spanning tree), `mix(colour1, colour2, t)`.
+- `einmal(name, draw)` ("once"): draws something expensive, such as a gradient background, once onto a screen-sized canvas of its own. After that, `ctx.drawImage(einmal("ground", x => { … }), 0, 0, S.W, S.H)` in every frame is enough. The runtime redraws it on entering the world and on resizes.
+- Frame rate: the runtime calls `frame(dt)` 30 times per second, 20 on slow computers. If your world needs more, set `fps: 60` in the returned object.
 - `SPRACHE` and `T(de, en)`: the viewer's language and the helper for bilingual text, see above.
 - `FOTOS`: 40 portrait photos as data URLs, by first name (`Object.keys(FOTOS)`). `foto(name)` returns one. Draw them with an `Image` whose `src` is the data URL.
 
@@ -150,7 +152,7 @@ Your frame has no network. Outside requests, external images or scripts are bloc
 1. **Little text:** name and sentence are enough. Colour, picture and movement tell the rest. Extra text belongs in the scene only if it is part of the story (such as an invitation in a pop-up), and then in both languages.
 2. **Keep title and doors free:** nothing important inside the rectangle `S.safe` (with a margin) and in the bottom 110 pixels, where the door bar sits. Background movement may run through.
 3. **Calm before effect:** rather one clear story than many things at once. If a lot happens, spread it out in time and space. Nobody should have to search for where something is happening.
-4. **Compute sparingly:** the world runs on laptops and phones. Draw expensive things such as large gradients, `shadowBlur` or image clipping only once (on `lx` or a canvas of your own) and then copy them. Damp and limit movement in physics simulations, so nothing jitters.
+4. **Compute sparingly:** the world runs on laptops and phones. Draw expensive things such as large gradients, `shadowBlur` or image clipping only once (with `einmal()`, on `lx` or on a canvas of your own) and then copy them. What does not move need not be redrawn in every frame. Damp and limit movement in physics simulations, so nothing jitters.
 5. **For every screen:** the world must work from about 360 pixels wide. Use `S.W` and `S.H`, not fixed sizes.
 6. **Real and free:** photos only if they are public domain or CC0, or the `FOTOS`. No third-party brands or logos.
 7. **Avoid errors:** test your draft before you overwrite an existing world. An error stops only your world, not the artwork.
