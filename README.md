@@ -46,4 +46,4 @@ GitHub Actions checks every seed world and pushes `ghcr.io/real-life-org/multive
 
 ## Licences
 
-Code: MIT (see `LICENSE`). Texts, including the guide in `inhalt/`: CC BY 4.0. The photos in the game world come from Wikimedia Commons and are public domain or CC0 (`inhalt/bildquellen.json`). The portraits in `public/fotos.json` come from randomuser.me and are not covered by these licences.
+Code: MIT (see `LICENSE`). Texts, including the guide in `inhalt/`: CC BY 4.0. The photos in the game world come from Wikimedia Commons and are public domain or CC0 (`inhalt/bildquellen.json`). The portraits in `public/fotos.json` come from randomuser.me and are not covered by these licences. The wrench icon in the game and operating system worlds is from Lucide (ISC licence, lucide.dev).
