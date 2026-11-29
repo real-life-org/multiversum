@@ -35,6 +35,7 @@ const GESPERRT = d => d === "real-life.org" || d.endsWith(".real-life.org");
 const EINGAENGE = ["sinken", "keimen", "wachsen", "aufwachen", "leuchten", "getippt", "keiner"];
 
 const ANLEITUNG = readFileSync(path.join(HIER, "inhalt", "anleitung.md"), "utf8");
+const GUIDE = readFileSync(path.join(HIER, "inhalt", "guide.md"), "utf8");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 
 // ---------- Speicher ----------
@@ -110,6 +111,13 @@ function pruefe(b) {
   const m = b.meta || {}, out = {};
   const text = (k, max, pflicht) => { const v = m[k]; if (v == null || v === "") { if (pflicht) f.push(`meta.${k} fehlt.`); return; } if (typeof v !== "string" || v.length > max) f.push(`meta.${k} muss Text mit höchstens ${max} Zeichen sein.`); else out[k] = v; };
   text("name", 60, true); text("satz", 160, false);
+  if (!m.en || typeof m.en !== "object") f.push('meta.en fehlt: Jede Welt braucht auch einen englischen Namen und Satz, zum Beispiel "en": { "name": "Mycelium", "satz": "Where we meet, it grows." }.');
+  else {
+    const en = {};
+    if (typeof m.en.name !== "string" || !m.en.name.trim() || m.en.name.length > 60) f.push("meta.en.name muss Text mit höchstens 60 Zeichen sein."); else en.name = m.en.name;
+    if (m.en.satz != null) { if (typeof m.en.satz !== "string" || m.en.satz.length > 160) f.push("meta.en.satz muss Text mit höchstens 160 Zeichen sein."); else en.satz = m.en.satz; }
+    out.en = en;
+  }
   text("titel", 800, false); text("satzStil", 800, false); text("symbol", 4000, false);
   for (const k of ["titel", "satzStil"]) if (out[k]) {
     const t = titelStil(out[k]);
@@ -199,6 +207,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" });
       return res.end();
     }
+    if (req.method === "GET" && (url.pathname === "/guide" || url.pathname === "/guide.md"))
+      return antwort(res, 200, GUIDE.replaceAll("{BASIS}", basis(req)), "text/markdown; charset=utf-8");
     if (req.method === "GET" && (url.pathname === "/anleitung" || url.pathname === "/anleitung.md" || url.pathname === "/llms.txt"))
       return antwort(res, 200, ANLEITUNG.replaceAll("{BASIS}", basis(req)), "text/markdown; charset=utf-8");
     if (req.method === "GET" && url.pathname === "/domain-pruefen") {

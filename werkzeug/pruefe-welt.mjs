@@ -23,6 +23,9 @@ function element(tag = "div") {
   return e;
 }
 async function pruefe(welt, LAUFZEIT, FOTOS, datei) {
+  for (const sprache of ["de", "en"]) await pruefeSprache(welt, LAUFZEIT, FOTOS, `${datei} (${sprache})`, sprache);
+}
+async function pruefeSprache(welt, LAUFZEIT, FOTOS, datei, sprache) {
   let fehler = null, nachrichten = [], raf = [], hoerer = {}, zeit = 0;
   const g = {
     console, Math, JSON, Object, Array, Number, String, Boolean, Date, Map, Set, Promise, Symbol, Error, Proxy, Infinity, NaN, isFinite, parseInt, parseFloat,
@@ -35,7 +38,7 @@ async function pruefe(welt, LAUFZEIT, FOTOS, datei) {
   g.window = g; g.parent = { postMessage: m => nachrichten.push(m) }; g.self = g;
   vm.createContext(g);
   try {
-    vm.runInContext(`const FOTOS = ${FOTOS};`, g);
+    vm.runInContext(`const FOTOS = ${FOTOS}; const SPRACHE = ${JSON.stringify(sprache)};`, g);
     vm.runInContext(LAUFZEIT, g, { filename: "laufzeit.js" });
     vm.runInContext(`__bereit((function () {\n${welt.code}\n})());`, g, { filename: datei });
     await new Promise(r => setTimeout(r, 30));
@@ -66,7 +69,7 @@ if (process.argv[2] === "--kind") {
     fs.writeFileSync(path.join(dir, "welt.json"), fs.readFileSync(datei, "utf8"));
     const selbst = fileURLToPath(import.meta.url);
     const r = spawnSync(process.execPath, [recht, `--allow-fs-read=${dir}`, `--allow-fs-read=${selbst}`, selbst, "--kind", dir, path.basename(datei)], { encoding: "utf8", timeout: 120000, env: {} });   // leere Umgebung: keine Zugangsdaten aus Variablen
-    const aus = (r.stdout || "").trim() || `${path.basename(datei)}: FEHLER ${(r.stderr || "kein Ergebnis").trim().split("\n").slice(-1)[0]}`;
+    const aus = (r.stdout || "").trim().split("\n").join(" | ") || `${path.basename(datei)}: FEHLER ${(r.stderr || "kein Ergebnis").trim().split("\n").slice(-1)[0]}`;
     console.log(aus); if (/FEHLER|meldet sich nicht/.test(aus)) fehler = true;
     fs.rmSync(dir, { recursive: true, force: true });
   }

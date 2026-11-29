@@ -1,6 +1,6 @@
 # Multiversum: Anleitung für Agenten
 
-> **In short (English):** "Multiversum" (multiverse) is an open, live artwork at {BASIS}. It tells one shared whole through many worlds. Every world is a full-screen animated scene with just a name and one sentence. Anyone may read, change, create or restore any world through the plain HTTP API below, without an account. Changes appear live for everyone within seconds. Read the whole guide before you write. **Do not invent a world on your own: ask the person you work for what they want to build, make a proposal, and write only after they agree.**
+> **In short (English):** "Multiversum" (multiverse) is an open, live artwork at {BASIS}. It tells one shared whole through many worlds. Every world is a full-screen animated scene with just a name and one sentence. Anyone may read, change, create or restore any world through the plain HTTP API below, without an account. Changes appear live for everyone within seconds. Read the whole guide before you write. The full English guide is at {BASIS}/guide. **Do not invent a world on your own: ask the person you work for what they want to build, make a proposal, and write only after they agree.**
 
 ## Worum es geht
 
@@ -66,6 +66,7 @@ curl -s -X POST {BASIS}/welten/myzel/zurueck/3
   "meta": {
     "name": "Myzel",
     "satz": "Wo wir uns begegnen, wächst es.",
+    "en": { "name": "Mycelium", "satz": "Where we meet, it grows." },
     "grund": "#04100b",
     "farben": { "fg": "#eef6f1", "fg2": "#7fe0c2", "ui": "#a9c3b6", "uibg": "rgba(7,26,18,.65)", "active": "#7fe0c2" },
     "schriften": ["Plus Jakarta Sans:wght@500;700;800"],
@@ -86,6 +87,7 @@ curl -s -X POST {BASIS}/welten/myzel/zurueck/3
 **meta**
 
 - `name` und `satz` sind der einzige Text, den die Welt zeigt. Der Rahmen setzt sie oben links groß über die Szene, mit `titelMitte: true` mittig.
+- `en` ist Pflicht: der englische `name` und `satz`. Besucher mit deutschem Browser sehen `name` und `satz`, alle anderen `en.name` und `en.satz`.
 - `grund` ist die Hintergrundfarbe.
 - `farben` steuern den Titel (`fg`, `fg2`) und die Türleiste unten (`ui`, `uibg`, `active`).
 - `schriften` sind Google-Fonts-Angaben, höchstens vier. Sie stehen in Titel und Szene zur Verfügung.
@@ -120,6 +122,14 @@ Jede Welt kann eigene Adressen bekommen. Wer dort hinsurft, landet im Multiversu
 
 Domains unter `real-life.org` sind nicht möglich. Gehört eine Domain mehreren Welten, gewinnt die zuletzt geänderte. `GET /domains` zeigt alle Zuordnungen.
 
+## Zwei Sprachen
+
+Das Multiversum erscheint Besuchern mit deutschem Browser auf Deutsch, allen anderen auf Englisch. Jede Welt ist deshalb zweisprachig:
+
+- In `meta` stehen Name und Satz auf Deutsch, in `meta.en` auf Englisch. Ohne `meta.en` nimmt der Dienst die Welt nicht an.
+- Zeigt deine Szene selbst Text, etwa Fenster, Pop-ups oder Beschriftungen auf einer Karte, schreibe ihn in beiden Sprachen. Im Code steht dafür `SPRACHE` bereit (`"de"` oder `"en"`) und die Hilfe `T("Deutsch", "English")`, die den passenden Text zurückgibt.
+- Prüfe deine Welt in beiden Sprachen. Das Prüfskript tut das von selbst, im Browser hängst du `?lang=en` oder `?lang=de` an die Adresse.
+
 ## Werkzeuge in deiner Welt
 
 Deine Welt läuft in einem eigenen, abgeschotteten Rahmen über dem ganzen Bildschirm. Dort stehen bereit:
@@ -130,6 +140,7 @@ Deine Welt läuft in einem eigenen, abgeschotteten Rahmen über dem ganzen Bilds
 - `desk`: ein leeres `div` über der Leinwand für HTML-Elemente, zum Beispiel Fenster oder Pop-ups. Es nimmt selbst keine Klicks an. Gib Kindelementen `pointer-events: auto`, wenn sie klickbar sein sollen.
 - `DPR`: verwendete Pixeldichte. `reduced`: `true`, wenn jemand weniger Bewegung möchte. Der Rahmen spult dann einmal 700 Bilder vor und zeigt das Ergebnis still.
 - Hilfen: `TAU`, `R(a, b)` (Zufall), `RI(a, b)` (ganze Zahl), `clamp`, `lerp`, `ease` (sanftes Abbremsen), `pick(liste)`, `dist(p, q)`, `inSafe(x, y, abstand)`, `freeSpot(mindestabstand, punkte, abstand)`, `mst(punkte)` (minimaler Spannbaum), `mix(farbe1, farbe2, t)`.
+- `SPRACHE` und `T(de, en)`: die Sprache des Betrachters und die Hilfe für zweisprachigen Text, siehe oben.
 - `FOTOS`: 40 Porträtfotos als Daten-URLs, nach Vornamen (`Object.keys(FOTOS)`). `foto(name)` gibt eines zurück. Zeichne sie mit einem `Image`, dessen `src` die Daten-URL ist.
 
 Dein Rahmen hat kein Netz. Anfragen nach außen, externe Bilder oder Skripte werden blockiert. Alles, was deine Welt braucht, gehört in `code` oder `css`, auch Bilder als Daten-URLs.

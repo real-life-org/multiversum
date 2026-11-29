@@ -9,6 +9,9 @@ const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Sprache des Betrachters: "de" für deutsche Browser, sonst "en". T("Deutsch", "English") wählt passend.
+const __sprache = typeof SPRACHE === "string" && SPRACHE === "en" ? "en" : "de";
+const T = (de, en) => (__sprache === "en" && en != null ? en : de);
 
 const stage = document.getElementById("stage");
 const cv = document.getElementById("scene");
